@@ -1,9 +1,58 @@
-# Speed Dreams Console
+<h1 align="center">🏁 Speed Dreams Console</h1>
+
+<p align="center">
+  <b>Plug in. Power on. Race.</b><br>
+  A full open-source racing sim that boots like a console on a <b>Raspberry Pi 5</b>.
+</p>
+
+<p align="center">
+  <img src="hardware/racer_v2_3.png" alt="The 3D-printed open-wheel racer case for the Raspberry Pi 5" width="720">
+  <br><sub>The Pi 5 lives inside a 3D-printed open-wheeler, printed in four colours (<a href="hardware/">STEP / 3MF files</a>)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/race-chase.jpg" alt="Racing at Espie International Circuit, chase view, on the Pi 5" width="720">
+  <br><sub>Live on the Pi 5: 1080p, racing three AI opponents at Espie</sub>
+</p>
+
+<table align="center">
+  <tr>
+    <td><img src="docs/images/race-incar.jpg" alt="In-car view" width="356"></td>
+    <td><img src="docs/images/main-menu.jpg" alt="The console's main menu" width="356"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>In the cockpit: Back on the pad switches views</sub></td>
+    <td align="center"><sub>A main menu made for a game pad</sub></td>
+  </tr>
+</table>
 
 [Speed Dreams](https://www.speed-dreams.net/), the open-source motorsport
-simulator, as a game console on a **Raspberry Pi 5 (2 GB)**, with more cheap
-single-board computers to follow: power on, and the game comes up
-fullscreen on HDMI, driven by game pads or a wheel. Nothing else runs.
+simulator, turned into a game console. Power on, and the game comes up
+fullscreen on your TV, waiting for a pad or a wheel. No desktop, no
+keyboard, no mouse, no fiddling: just the race.
+
+## 🚀 Not just a port
+
+Running a PC sim on a credit-card computer is half the job. The other half is
+making it **feel like a console**, and that meant real changes to the game
+itself:
+
+- 🎮 **Pad-first menus, rebuilt.** Track, car, laps, opponents, weather and
+  time of day on one Race screen; press **Start** and you're on the grid.
+- 👤 **Player profiles.** Everyone gets their own settings, controls, best
+  laps and prize money, switched from the main menu.
+- ⌨️ **On-screen keyboard** for names and text, driven entirely by the pad.
+- 🎥 **Console controls in the race:** Back flips between the cockpit and the
+  chase cam, Start pauses.
+- 🛞 **Wheels with force feedback** out of the box: Logitech, Thrustmaster and
+  direct-drive bases.
+- 🔌 **Appliance behaviour:** the Pi's power button shuts down cleanly, the
+  system is read-only so pulling the plug can't hurt it, and every one of the
+  **75 tracks and 93 cars** is already on the card.
+
+**And this is only the start.** Many more features and improvements are on
+the way, along with more cheap single-board computers beyond the Pi 5. ⭐ Star
+the repo to follow along.
 
 > **Unofficial.** This project is not affiliated with, endorsed by, or
 > supported by the Speed Dreams project. The game runs from a fork with
@@ -11,6 +60,8 @@ fullscreen on HDMI, driven by game pads or a wheel. Nothing else runs.
 > (branch `racesim`), written with the help of an AI assistant (Claude).
 > Speed Dreams does not accept AI-assisted contributions, so please report
 > problems here, not to Speed Dreams.
+
+## 🔧 Under the hood
 
 The OS is a minimal [Buildroot](https://buildroot.org/) image modelled on
 [RetroArch-PI](https://github.com/giltal/RetroArch-PI)'s Raspberry Pi 4 build:

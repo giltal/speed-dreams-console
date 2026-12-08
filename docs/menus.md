@@ -98,7 +98,16 @@ choice that the D-pad's left / right (or A) changes:
 - on any other row: the race options screen. It has laps, distance,
   duration, time of day, clouds and rain, and Next comes back here.
 
-A hint under the car preview says so.
+**Start (the pad's Start button) starts the race** from any row: no need
+to go down to the Start button first. On every other screen Start is still
+Escape (back), and in a race it opens the race menu.
+
+A hint under the car preview says both ("X: customize the row, Start: race").
+
+**In a race, the pad's Back / Select** (Xbox "View", PlayStation Share /
+Create) switches between the in-car and chase views, like a wheel's face
+button. The pad drives with its sticks and triggers only, so no driving
+control is lost.
 
 At the bottom are these buttons:
 
@@ -143,6 +152,10 @@ Checked:
 
 - **Switching profile:** the game restarts cleanly into the new profile
   under `racesim-session`.
+- **Pad Start in the Race menu** starts the race from any row, and **pad
+  Back in a race** toggles the in-car / chase views; Start in a race still
+  opens the race menu, and resumes it (v2.4.2-racesim.2, checked with a
+  virtual Xbox pad over SSH).
 
 Not yet checked:
 

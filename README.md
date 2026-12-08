@@ -37,7 +37,10 @@ Made for a game pad (no keyboard or mouse needed):
 - **Race**: mode (Quick Race / Practice), track, car, laps, opponents, AI
   skill, grid place, time of day and weather on one screen, then Start.
   Championships and the other modes: the "All modes" button.
-  X on a row customizes it: the car's set-up, or the race options.
+  X on a row customizes it: the car's set-up, or the race options. The
+  pad's Start starts the race from any row.
+- **In a race**: Back / Select (Xbox "View", PlayStation Share) switches
+  between the in-car and chase views; Start opens the race menu.
 - **Shut Down** (main menu): switches the Pi off, after a yes / no.
 - **On-screen keyboard**: A on any text box opens it (D-pad to a key, A to
   type, X to delete, B to cancel).

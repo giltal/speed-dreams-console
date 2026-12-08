@@ -1,7 +1,7 @@
 # Code: GitHub tarball of the console fork giltal/speed-dreams at
-# SPEED_DREAMS_VERSION (tag v2.4.2-racesim.1), computed 2026-12-08. A commit
+# SPEED_DREAMS_VERSION (tag v2.4.2-racesim.2), computed 2026-12-08. A commit
 # that is not on GitHub yet builds only from a local checkout (local.mk).
-sha256  392bb2421b2dec6929be520c71ce6b2b9f0bf5b0b533b172e66410755056c4ef  speed-dreams-30b09699c17fffd482b0746bc26bbbbc0429f91b.tar.gz
+sha256  ef62280bdfa408a0f1766c833d57a5ea005ae6dcde627ef8b97d2000cd3afeae  speed-dreams-0bb878e43027e6f33c2e71c182e5d05ee531d675.tar.gz
 # FreeSOLID 2.1.2, SourceForge (locally computed, 2026-11-29)
 sha256  89edc6afdd9d60c8020b2b865b61558c86a8928dc6f1773b9f4708b5c28eb873  FreeSOLID-2.1.2.zip
 # speed-dreams-data-2.4.2.deb (Base assets, all architectures), speed-dreams.net

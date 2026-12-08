@@ -134,13 +134,18 @@ works like this:
   been typed (its "focus lost" call-back).
 - The Profile screen uses it for names: it refuses a bad name and shows why.
 
-## Not yet tested on the Pi
+## Testing on the Pi
 
-This was built (the build is clean) but has not been run on the hardware
-yet. Things to check:
+Running on the hardware since 2026-12-08 (DEV image built from the fork,
+v2.4.2-racesim.1). The main menu shows Profile and Shut Down.
 
-- **Restart:** does switching profile restart the game cleanly under
-  `racesim-session`?
+Checked:
+
+- **Switching profile:** the game restarts cleanly into the new profile
+  under `racesim-session`.
+
+Not yet checked:
+
 - **Deleting the current profile:** is its dir really removed, or does the
   shutdown write settings back into it?
 - **Race menu:**

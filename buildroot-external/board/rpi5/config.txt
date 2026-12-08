@@ -1,0 +1,59 @@
+# Raspberry Pi 5 firmware configuration (boot partition, p1).
+# On the Pi 5 there is no start.elf on the card: the EEPROM bootloader reads
+# this file itself, loads the kernel, the DTB and the overlays, and jumps.
+# Reference: https://www.raspberrypi.com/documentation/computers/config_txt.html
+# board/rpi5/post-build.sh checks the lines it depends on.
+
+# --- What to boot ---------------------------------------------------------
+# gzip-compressed kernel (BR2_LINUX_KERNEL_IMAGEGZ): ~1/3 of the bytes to read
+# off the card; the bootloader recognises the gzip magic and unpacks it.
+# (Same choice as RetroArch-PI's Pi 4, where it was measured.)
+kernel=Image.gz
+# No device_tree= line on purpose. 2 GB Pi 5 boards carry the BCM2712 D0
+# stepping, 4/8/16 GB boards the C1: the bootloader picks
+# bcm2712d0-rpi-5-b.dtb or bcm2712-rpi-5-b.dtb itself. Both are on p1.
+auto_initramfs=0
+
+# --- Display: KMS through vc4 (HDMI scanout) + v3d (render) ---------------
+# cma-256: contiguous memory for 1080p (or 1440p) scanout buffers. v3d itself
+# has an MMU and renders from ordinary pages, so this is only for scanout.
+# CMA pages are still lent to the page cache while unused, so it does not
+# take 256 MiB away from the game on a 2 GB board.
+dtoverlay=vc4-kms-v3d-pi5,cma-256
+max_framebuffers=2
+disable_overscan=1
+# The firmware does not set up a display mode of its own for the kernel; vc4
+# reads the EDID itself and the game picks the mode.
+disable_fw_kms_setup=1
+
+# --- Fast boot ------------------------------------------------------------
+boot_delay=0
+disable_splash=1
+# Nothing to auto-detect: no camera, no DSI display.
+camera_auto_detect=0
+display_auto_detect=0
+# Onboard radios off: nothing in the sim uses them, and without these the
+# kernel probes brcmfmac/hci_uart at every boot.
+dtoverlay=disable-wifi
+dtoverlay=disable-bt
+
+# --- USB power ------------------------------------------------------------
+# With the official 27 W (5 V / 5 A) supply the Pi 5 already allows 1.6 A on
+# the USB ports. With a 3 A supply it limits them to 600 mA in total, which a
+# wheel + pedals + shifter can exceed. Uncomment ONLY with a 5 A supply:
+#usb_max_current_enable=1
+
+# --- Fan --------------------------------------------------------------------
+# The Active Cooler / case fan is driven by the kernel (pwm-fan on RP1's
+# fan header, built in: linux-racesim.config). Racing keeps all four cores
+# busy; without the fan the SoC throttles from 2.4 GHz after a few minutes.
+# These are the firmware defaults, listed so they can be tuned in one place.
+#dtparam=fan_temp0=50000
+#dtparam=fan_temp1=60000
+#dtparam=fan_temp2=67500
+#dtparam=fan_temp3=75000
+
+# --- Serial console -------------------------------------------------------
+# The Pi 5's 3-pin debug UART (between the HDMI ports), 115200 8N1, is
+# ttyAMA10 and is always on. For firmware/bootloader timing, uncomment:
+#uart_2ndstage=1

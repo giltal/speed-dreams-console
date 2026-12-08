@@ -1,0 +1,33 @@
+# /etc/inittab -- BusyBox init, race simulator.
+#
+# Replaces Buildroot's generated inittab (the overlay is copied after it).
+# The root filesystem stays READ-ONLY (cmdline.txt "ro", and nothing here
+# remounts it): pulling the power plug at any moment cannot damage it.
+# Writable state lives on /data (p3) and in tmpfs.
+#
+# Order: every ::sysinit line runs to completion, in order, before any
+# ::respawn line starts. rcS is kept short (see /etc/init.d) so the game
+# starts as early as possible.
+#
+# BusyBox inittab has no inline comments: anything after the command is
+# passed to it as arguments.
+
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mkdir -p /dev/pts /dev/shm
+::sysinit:/bin/mount -a
+::sysinit:/etc/init.d/rcS
+
+# The simulator, on the first VT. racesim-session runs Speed Dreams fullscreen
+# through KMS/DRM and is restarted if it exits or crashes.
+tty1::respawn:/usr/sbin/racesim-session
+
+# Login on the Pi 5's debug UART (3-pin connector between the HDMI ports).
+ttyAMA10::respawn:/sbin/getty -L 115200 ttyAMA10 vt100
+
+# Login on the HDMI screen's second console: Ctrl+Alt+F2 with a USB keyboard
+# (Ctrl+Alt+F1 back to the game). An idle getty costs nothing at boot.
+tty2::respawn:/sbin/getty 38400 tty2
+
+::ctrlaltdel:/sbin/reboot
+::shutdown:/etc/init.d/rcK
+::shutdown:/bin/umount -a -r

@@ -1,0 +1,30 @@
+# Replacement build of Speed Dreams' "freesolid" submodule.
+#
+# speed-dreams.mk unpacks upstream FreeSOLID 2.1.2 (SourceForge) into
+# freesolid/ and puts this file there as its CMakeLists.txt. The submodule
+# itself lives only on forge.a-lec.org, which a Buildroot tarball download
+# cannot include. Upstream's own CMakeLists is x86-only (-msse,
+# -mfpmath=sse) and names its library "solid2"; Speed Dreams links a target
+# called "solid" (ADD_SDLIB_LIBRARY(... solid)) and includes <SOLID/solid.h>.
+#
+# One shared library from libmoto + libbroad + libsolid, installed next to
+# Speed Dreams' own libraries (lib/games/speed-dreams-2/lib, on its RPATH).
+
+file(GLOB _SOLID_SOURCES
+	${CMAKE_CURRENT_SOURCE_DIR}/libmoto/*.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/libbroad/*.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/libsolid/*.cpp)
+
+add_library(solid SHARED ${_SOLID_SOURCES})
+
+target_include_directories(solid
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
+	PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/libmoto
+		${CMAKE_CURRENT_SOURCE_DIR}/libbroad
+		${CMAKE_CURRENT_SOURCE_DIR}/libsolid)
+
+# Ancient C++ (2001): keep the compiler from rejecting what it used to accept.
+target_compile_options(solid PRIVATE -fpermissive -Wno-deprecated -w)
+
+SD_INSTALL_FILES(LIB lib TARGETS solid)

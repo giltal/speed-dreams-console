@@ -1,0 +1,18 @@
+# <file system>	<mount pt>	<type>	<options>	<dump>	<pass>
+#
+# Card layout (board/rpi5/genimage.cfg):
+#   p1 FAT32  boot: config.txt, cmdline.txt, kernel, DTBs, overlays (not mounted)
+#   p2 ext4   root filesystem, READ-ONLY (cmdline.txt "ro"; never remounted)
+#   p3 ext4   /data: settings, replays, Mesa shader cache (journaled)
+#
+# /dev is devtmpfs, mounted by the kernel (CONFIG_DEVTMPFS_MOUNT).
+proc		/proc		proc	defaults			0	0
+sysfs		/sys		sysfs	defaults			0	0
+devpts		/dev/pts	devpts	defaults,gid=5,mode=620,ptmxmode=0666	0	0
+tmpfs		/dev/shm	tmpfs	mode=1777			0	0
+tmpfs		/tmp		tmpfs	mode=1777			0	0
+tmpfs		/run		tmpfs	mode=0755,nosuid,nodev		0	0
+# noatime: no RTC, so every boot starts in 1970 while files carry their build
+# dates; relatime would rewrite access times of everything read.
+# commit=30: fewer journal commits while racing; settings are small.
+/dev/mmcblk0p3	/data		ext4	rw,noatime,commit=30		0	0

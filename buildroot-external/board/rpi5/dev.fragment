@@ -1,0 +1,10 @@
+# Development additions, merged on top of rpi5_racesim_defconfig by
+#     DEV=1 scripts/build.sh            (see scripts/build.sh)
+#
+# Ethernet (RP1's Cadence GEM, built in by bcm2712_defconfig) with DHCP, and
+# SSH (dropbear) for pushing builds and reading logs. Both start AFTER the
+# game (S40/S50, behind S01-S20), so they do not delay it. Not for the final
+# image: an appliance with an open root login on the network is a bad idea.
+BR2_SYSTEM_DHCP="eth0"
+BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_STRACE=y

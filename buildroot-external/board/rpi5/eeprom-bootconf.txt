@@ -1,0 +1,24 @@
+# Raspberry Pi 5 EEPROM bootloader configuration for the race simulator.
+#
+# This changes the BOARD, not the card, so it is applied by hand, once, from
+# Raspberry Pi OS (see docs/eeprom.md):
+#     sudo rpi-eeprom-config --apply eeprom-bootconf.txt
+#
+[all]
+# SD card only, retry forever. The default (0xf461) also tries NVMe and USB
+# mass storage first, each costing time when absent.
+BOOT_ORDER=0xf1
+# Do not light up HDMI in the bootloader (no diagnostics screen, no extra
+# HDMI mode switch before Linux takes over: the TV/monitor locks only once).
+DISABLE_HDMI=1
+HDMI_DELAY=0
+# No network-install prompt at power-on.
+NET_INSTALL_AT_POWER_ON=0
+# Silent bootloader UART (set to 1 while measuring boot time).
+BOOT_UART=0
+# "poweroff" really powers down (a few mW); the power button turns it on again.
+POWER_OFF_ON_HALT=1
+WAKE_ON_GPIO=1
+# Uncomment ONLY with the official 5 V / 5 A supply (lifts the USB current
+# limit for wheel + pedals without the "low power" warning):
+#PSU_MAX_CURRENT=5000

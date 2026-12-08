@@ -1,0 +1,84 @@
+#!/bin/sh
+#
+# racesim-session -- run Speed Dreams fullscreen on the HDMI display.
+# Started (and restarted when it exits) by inittab on tty1.
+#
+# Display path: SDL2 KMSDRM driver -> GBM surface -> EGL -> desktop OpenGL
+# (libglvnd libOpenGL -> Mesa v3d), scanout on vc4. No X11, no compositor.
+
+# --- Writable state lives on /data (the root is read-only) ----------------
+export HOME=/data/home
+export XDG_CONFIG_HOME=/data/home/.config
+export XDG_DATA_HOME=/data/home/.local/share
+export XDG_CACHE_HOME=/data/cache
+export XDG_RUNTIME_DIR=/run/racesim
+mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_RUNTIME_DIR"
+chmod 0700 "$XDG_RUNTIME_DIR"
+
+# --- Video ------------------------------------------------------------------
+export SDL_VIDEODRIVER=kmsdrm
+# Desktop GL entry points: libglvnd's libOpenGL (there is no libGL/GLX here).
+export SDL_VIDEO_GL_DRIVER=libOpenGL.so.0
+# The ARB extension functions the renderer calls by name (glBindProgramARB,
+# ...), which libOpenGL does not export: tools/glarb-stubs.S. Preloaded
+# into the game only.
+GLARB=/usr/lib/libglarb.so
+# Persistent shader cache: the second start of a track skips recompiling.
+export MESA_SHADER_CACHE_DIR=/data/cache/mesa
+export MESA_SHADER_CACHE_MAX_SIZE=256M
+# Keep the console cursor and text off the screen between game restarts.
+printf '\033[?25l\033[2J' > /dev/tty1 2>/dev/null
+
+# --- Input --------------------------------------------------------------------
+# No udev: SDL scans /dev/input itself and watches it with inotify for
+# devices plugged in later.
+export SDL_JOYSTICK_DISABLE_UDEV=1
+# Allow wheels/pads to keep working when the game window is not "focused"
+# (there is no window manager to give it focus).
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+# --- Audio --------------------------------------------------------------------
+export ALSOFT_CONF=/etc/openal/alsoft.conf
+
+LOG=/data/log/speed-dreams.log
+[ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 1048576 ] && mv -f "$LOG" "$LOG.old"
+echo "=== $(cut -d' ' -f1 /proc/uptime) s after boot: starting Speed Dreams" >> "$LOG"
+
+# --- Shut down from the game ------------------------------------------------
+# The game's "Shut Down" (main menu, race menu) leaves this file when it
+# quits; then the Pi powers off, as with its power button (powerkeyd).
+export RACESIM_POWEROFF_FLAG=$XDG_RUNTIME_DIR/poweroff
+rm -f "$RACESIM_POWEROFF_FLAG"
+
+SD=/usr/games/speed-dreams-2
+[ -x "$SD" ] || SD=/usr/bin/speed-dreams-2
+t0=$(cut -d. -f1 /proc/uptime)
+LD_PRELOAD=$GLARB "$SD" "$@" >> "$LOG" 2>&1
+rc=$?
+echo "=== Speed Dreams exited with status $rc" >> "$LOG"
+if [ -f "$RACESIM_POWEROFF_FLAG" ]; then
+	rm -f "$RACESIM_POWEROFF_FLAG"
+	echo "=== Shut down from the game: powering off" >> "$LOG"
+	printf '\033[2J\033[H\n  Shutting down...\n' > /dev/tty1 2>/dev/null
+	sync
+	exec /sbin/poweroff
+fi
+# init restarts this script at once. If the game died right away (a broken
+# GL stack, a missing file), do not spin: show why on the screen itself (the
+# game has released the display, so the console is visible again), and wait
+# so it can be read -- there may be no serial cable and no network.
+if [ $(( $(cut -d. -f1 /proc/uptime) - t0 )) -lt 10 ]; then
+	{
+		printf '\033[2J\033[H'
+		echo "Speed Dreams stopped (status $rc). Restarting in 20 s."
+		echo "Ctrl+Alt+F2: login (root).   Full log: $LOG"
+		ipa=$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}')
+		[ -n "$ipa" ] && echo "Ethernet: $ipa (development image: ssh root@${ipa%/*})"
+		grep -q ' /data ext4 ' /proc/mounts \
+			|| echo "WARNING: /data (card partition 3) is NOT mounted: $(grep ' /data ' /proc/mounts | cut -d' ' -f3 || echo none)"
+		echo "--------------------------------------------------------------------------------"
+		tail -n 30 "$LOG"
+	} > /dev/tty1 2>&1
+	sleep 20
+fi
+exit "$rc"

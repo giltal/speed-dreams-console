@@ -1,0 +1,40 @@
+#!/bin/sh
+# racesim-wheel -- steering range of Logitech wheels (hid-lg4ff: G25, G27,
+# G29, DFGT, DFP...). They come up at 900 degrees, which makes Speed Dreams'
+# steering slow (it maps the whole range to the car's steering lock); 540 is
+# the usual compromise. Override with a number in /data/wheel_range.
+#
+# Run by mdev for every new input event device (/etc/mdev.conf: MDEV=eventN)
+# and once at boot by S01base without MDEV, for a wheel already plugged in.
+# The driver creates its "range" file just after the input device, so wait
+# for it a little, in the background (mdev must not block).
+
+RANGE=540
+[ -r /data/wheel_range ] && RANGE=$(cat /data/wheel_range)
+
+set_range() {	# $1: the HID device directory
+	echo "$RANGE" > "$1/range" 2>/dev/null &&
+		echo "racesim-wheel: $(basename "$1") steering range $RANGE degrees" > /dev/kmsg
+}
+
+if [ -z "$MDEV" ]; then
+	for r in /sys/bus/hid/devices/*/range; do
+		[ -e "$r" ] && set_range "${r%/range}"
+	done
+	exit 0
+fi
+
+dev=/sys/class/input/$MDEV/device
+[ "$(cat "$dev/id/vendor" 2>/dev/null)" = 046d ] || exit 0
+(
+	n=0
+	while [ $n -lt 30 ]; do
+		if [ -e "$dev/device/range" ]; then
+			set_range "$(readlink -f "$dev/device")"
+			exit 0
+		fi
+		sleep 0.1
+		n=$((n + 1))
+	done
+) </dev/null >/dev/null 2>&1 &
+exit 0

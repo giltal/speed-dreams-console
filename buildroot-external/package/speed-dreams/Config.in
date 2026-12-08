@@ -1,0 +1,28 @@
+config BR2_PACKAGE_SPEED_DREAMS
+	bool "speed-dreams"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on BR2_PACKAGE_SDL2_KMSDRM
+	depends on BR2_PACKAGE_RACESIM_SDL2_DESKTOP_GL
+	depends on BR2_PACKAGE_OPENAL
+	depends on BR2_PACKAGE_LIBGLVND
+	depends on BR2_PACKAGE_MESA3D_OPENGL_EGL
+	select BR2_PACKAGE_GLU
+	select BR2_PACKAGE_PLIB
+	select BR2_PACKAGE_SDL2_MIXER
+	select BR2_PACKAGE_LIBPNG
+	select BR2_PACKAGE_JPEG
+	select BR2_PACKAGE_ZLIB
+	select BR2_PACKAGE_LIBCURL
+	select BR2_PACKAGE_EXPAT
+	select BR2_PACKAGE_ENET
+	select BR2_PACKAGE_CJSON
+	select BR2_PACKAGE_MINIZIP_ZLIB
+	select BR2_PACKAGE_RHASH
+	help
+	  Speed Dreams 2.4.2, an open-source motorsport simulator (a fork
+	  of TORCS), with its base cars and tracks. Built for desktop
+	  OpenGL over EGL/KMS (SDL2 KMSDRM), without X11; renderer:
+	  ssggraph (plib).
+
+	  https://www.speed-dreams.net/

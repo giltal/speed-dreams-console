@@ -1,0 +1,10 @@
+config BR2_PACKAGE_SPEED_DREAMS_ASSETS
+	bool "speed-dreams-assets"
+	depends on BR2_PACKAGE_SPEED_DREAMS
+	help
+	  Every extra car and track of Speed Dreams 2.4: the catalogue the
+	  game's own Downloads screen offers (assets.json on
+	  speed-dreams.net), installed in the game's data directory, so
+	  they are all there offline from the first boot. About 3.4 GB.
+
+	  The list is generated: scripts/update-sd-assets.py.

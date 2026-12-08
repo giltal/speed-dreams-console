@@ -1,0 +1,48 @@
+ssg, fnt: check for a current context through EGL, not GLX
+
+glIsValidContext() asks GLX whether a context is current. There is no GLX on
+an EGL-only system; EGL answers the same question.
+
+Upstream-Status: Inappropriate [no-X11 embedded build]
+Signed-off-by: RPI5 Race Simulator
+
+--- a/src/ssg/ssg.cxx	2008-03-11 04:06:23.000000000 +0200
++++ b/src/ssg/ssg.cxx	2026-11-30 00:00:21.947086401 +0200
+@@ -32,7 +32,7 @@
+ #elif defined(UL_WIN32)
+    /* Nothing */
+ #else
+-#  include <GL/glx.h>
++#  include <EGL/egl.h>
+ #endif
+ 
+ static bool glIsValidContext ( void )
+@@ -46,7 +46,7 @@
+ #elif defined(UL_MAC_OSX)
+   return ( CGLGetCurrentContext () != NULL ) ;
+ #else
+-  return ( glXGetCurrentContext () != NULL ) ;
++  return ( eglGetCurrentContext () != EGL_NO_CONTEXT ) ;
+ #endif
+ }
+ 
+--- a/src/fnt/fntTXF.cxx	2008-03-11 04:06:20.000000000 +0200
++++ b/src/fnt/fntTXF.cxx	2026-11-30 00:00:21.947086401 +0200
+@@ -31,7 +31,7 @@
+ #elif defined(UL_WIN32)
+    /* Nothing */
+ #else
+-#  include <GL/glx.h>
++#  include <EGL/egl.h>
+ #endif
+ 
+ static bool glIsValidContext ( void )
+@@ -45,7 +45,7 @@
+ #elif defined(UL_MAC_OSX)
+   return ( CGLGetCurrentContext () != NULL ) ;
+ #else
+-  return ( glXGetCurrentContext () != NULL ) ;
++  return ( eglGetCurrentContext () != EGL_NO_CONTEXT ) ;
+ #endif
+ }
+ 

@@ -1,0 +1,8 @@
+config BR2_PACKAGE_RACESIM_TOOLS
+	bool "racesim-tools"
+	depends on BR2_PACKAGE_LIBGLVND
+	help
+	  Small helpers for the race simulator image: powerkeyd (power
+	  button -> clean poweroff) and libglarb (GL extension entry
+	  points libOpenGL does not export). Built from tools/ in this
+	  repository.

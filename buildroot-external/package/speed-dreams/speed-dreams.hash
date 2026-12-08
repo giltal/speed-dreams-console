@@ -1,0 +1,7 @@
+# Code: GitHub tarball of the console fork giltal/speed-dreams at
+# SPEED_DREAMS_VERSION. Computed when that commit is first pushed: a commit
+# that is not on GitHub yet builds only from a local checkout (local.mk).
+# FreeSOLID 2.1.2, SourceForge (locally computed, 2026-11-29)
+sha256  89edc6afdd9d60c8020b2b865b61558c86a8928dc6f1773b9f4708b5c28eb873  FreeSOLID-2.1.2.zip
+# speed-dreams-data-2.4.2.deb (Base assets, all architectures), speed-dreams.net
+sha256  de38e166bc469ceaf59d350b9a67ca72b90d912d0adf9d16ebb24505c92fec0c  796b5cc8e16a970f595b1b23c9e9dc2b

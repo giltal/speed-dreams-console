@@ -1,0 +1,13 @@
+# Build output: the SD card image and friends (scripts/build.sh copies them here).
+/firmware/
+
+*.tmp
+*.orig
+*.rej
+
+# Downloaded cars and tracks (3.3 GB): kept with the project, not in git.
+# ~/bpi/dl/speed-dreams-assets links here (see README).
+/assets/
+
+# Build packages from local checkouts (see local.mk.example).
+/local.mk

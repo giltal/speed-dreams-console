@@ -1,0 +1,21 @@
+#
+# RACESIM BR2_EXTERNAL package definitions.
+#
+menu "Race simulator"
+
+config BR2_PACKAGE_RACESIM_SDL2_DESKTOP_GL
+	bool "SDL2: desktop OpenGL over EGL (no X11)"
+	depends on BR2_PACKAGE_SDL2_KMSDRM
+	depends on BR2_PACKAGE_LIBGLVND
+	help
+	  Build SDL2 with OpenGL support even though X11 is disabled, so
+	  its KMSDRM video driver can create a desktop OpenGL context
+	  through EGL (libglvnd's libOpenGL + Mesa). See external.mk.
+
+source "$BR2_EXTERNAL_RACESIM_PATH/package/glu/Config.in"
+source "$BR2_EXTERNAL_RACESIM_PATH/package/plib/Config.in"
+source "$BR2_EXTERNAL_RACESIM_PATH/package/speed-dreams/Config.in"
+source "$BR2_EXTERNAL_RACESIM_PATH/package/speed-dreams-assets/Config.in"
+source "$BR2_EXTERNAL_RACESIM_PATH/package/racesim-tools/Config.in"
+
+endmenu

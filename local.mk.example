@@ -1,0 +1,17 @@
+# Copy to local.mk (git ignores it) to build the game from a local checkout
+# of the fork instead of the commit pinned in
+# buildroot-external/package/speed-dreams/speed-dreams.mk.
+#
+#   git clone -b racesim https://github.com/giltal/speed-dreams.git
+#   (next to this project, so ../speed-dreams)
+#
+# Then edit, and rebuild the game alone:
+#   wsl bash scripts/build.sh speed-dreams-rebuild
+# or the whole image with scripts/build.sh as usual. When it works, commit
+# and push in the fork, and pin the new commit in speed-dreams.mk.
+#
+# Switching between local.mk and the pinned commit (either way): run
+#   wsl bash scripts/build.sh speed-dreams-dirclean
+# first, or Buildroot keeps the sources it already has.
+
+SPEED_DREAMS_OVERRIDE_SRCDIR = $(BR2_EXTERNAL_RACESIM_PATH)/../../speed-dreams

@@ -1,0 +1,4 @@
+# From https://lists.freedesktop.org/archives/mesa-announce/2023-July/000725.html
+# (copied from Buildroot's package/libglu/libglu.hash)
+sha256  bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f  glu-9.0.3.tar.xz
+sha256  3a9992ccc9d672cfdd07ea862431d943a992d04836570c638a733bf15ec62c54  include/GL/glu.h

@@ -1,0 +1,123 @@
+# RPI5 Race Simulator -- Raspberry Pi 5 (BCM2712, 4x Cortex-A76 @ 2.4 GHz,
+# VideoCore VII / V3D 7.1), 2 GB. Speed Dreams on a minimal Buildroot system.
+#
+# Modelled on RetroArch-PI's rpi4_retro_defconfig (Buildroot 2026.02.3, the
+# Raspberry Pi kernel, firmware boot, Mesa v3d + vc4 on KMS/GBM, BusyBox
+# init), trimmed to what one game needs: no udev, no D-Bus, no Bluetooth, no
+# network (see board/rpi5/dev.fragment for SSH during development), read-only
+# root. Rationale: docs/os-decision.md.
+
+# --- Architecture -------------------------------------------------------
+BR2_aarch64=y
+BR2_cortex_a76=y
+# 16K pages as Raspberry Pi OS. Buildroot forces the kernel page size from
+# this option (linux.mk), overriding the kernel fragment.
+BR2_ARM64_PAGE_SIZE_16K=y
+
+# --- Toolchain ----------------------------------------------------------
+# Buildroot's own glibc toolchain, C++ for Speed Dreams. Tuned for the A76
+# (own toolchain: a separate work directory from RetroArch-PI's boards).
+BR2_TOOLCHAIN_BUILDROOT_GLIBC=y
+BR2_TOOLCHAIN_BUILDROOT_CXX=y
+BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_18=y
+# -O2 everywhere (Buildroot's default), no debug info: smaller and faster.
+BR2_OPTIMIZE_2=y
+
+# --- System -------------------------------------------------------------
+BR2_TARGET_GENERIC_HOSTNAME="racesim"
+BR2_TARGET_GENERIC_ISSUE="RPI5 Race Simulator"
+BR2_INIT_BUSYBOX=y
+# /dev from devtmpfs only: no udev/eudev, no coldplug replay at boot. mdev
+# (BusyBox) is installed as the hotplug helper for modules (S01base).
+BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_DEVTMPFS=y
+# The root filesystem stays read-only (cmdline.txt "ro"; our inittab never
+# remounts it).
+# BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW is not set
+# BR2_TARGET_GENERIC_GETTY is not set
+# Development credential for the serial console -- change before sharing.
+BR2_TARGET_GENERIC_ROOT_PASSWD="racesim"
+BR2_SYSTEM_BIN_SH_BUSYBOX=y
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/rootfs_overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/post-build.sh"
+BR2_ROOTFS_POST_IMAGE_SCRIPT="support/scripts/genimage.sh"
+BR2_ROOTFS_POST_SCRIPT_ARGS="-c $(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/genimage.cfg"
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/patches"
+
+# --- Kernel -------------------------------------------------------------
+# The Raspberry Pi kernel, rpi-6.18.y, pinned to the same commit as
+# RetroArch-PI (6.18.57): it carries BCM2712 + RP1 support and the
+# firmware's DT overlays are written for it. Hash in
+# board/rpi5/patches/linux/linux.hash.
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
+BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,raspberrypi,linux,234188315037848e5b07d65b85d38edc64095caa)/linux-234188315037848e5b07d65b85d38edc64095caa.tar.gz"
+BR2_LINUX_KERNEL_DEFCONFIG="bcm2712"
+BR2_LINUX_KERNEL_IMAGEGZ=y
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/linux-racesim.config"
+BR2_LINUX_KERNEL_DTS_SUPPORT=y
+# Both Pi 5 steppings: C1 (4/8/16 GB) and D0 (2 GB). The bootloader picks.
+BR2_LINUX_KERNEL_INTREE_DTS_NAME="broadcom/bcm2712-rpi-5-b broadcom/bcm2712d0-rpi-5-b"
+BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
+
+# --- Boot: EEPROM bootloader --------------------------------------------
+# The Pi 5 has no start*.elf on the card: no firmware variant is selected.
+# The package still supplies config.txt, cmdline.txt and the DT overlays.
+BR2_PACKAGE_RPI_FIRMWARE=y
+BR2_PACKAGE_RPI_FIRMWARE_CONFIG_FILE="$(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/config.txt"
+BR2_PACKAGE_RPI_FIRMWARE_CMDLINE_FILE="$(BR2_EXTERNAL_RACESIM_PATH)/board/rpi5/cmdline.txt"
+BR2_PACKAGE_RPI_FIRMWARE_INSTALL_DTB_OVERLAYS=y
+
+# --- Filesystem ---------------------------------------------------------
+# ext4, read-only at runtime. The base system with kernel modules is
+# ~150 MB; Speed Dreams 2.4.2's base data is 158 MB installed (its .deb's
+# Installed-Size), plus the game's libraries and robots. 1 GiB leaves room for
+# extra cars and tracks later.
+BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
+BR2_TARGET_ROOTFS_EXT2_SIZE="6144M"
+# BR2_TARGET_ROOTFS_TAR is not set
+
+# --- GPU: Mesa v3d (render) + vc4 (KMS scanout) --------------------------
+# V3D 7.1: OpenGL 3.1 / ES 3.1. Desktop GL through libglvnd's libOpenGL over
+# EGL, without X11 or GLX -- see external.mk for the two adjustments that
+# makes necessary. GBM needs the per-display vc4_dri.so stub, which Mesa only
+# builds with X11 unless patches/mesa3d/0001 is applied.
+BR2_PACKAGE_LIBGLVND=y
+BR2_PACKAGE_MESA3D=y
+BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_V3D=y
+BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_VC4=y
+BR2_PACKAGE_MESA3D_GBM=y
+BR2_PACKAGE_MESA3D_OPENGL_EGL=y
+BR2_PACKAGE_MESA3D_OPENGL_ES=y
+BR2_PACKAGE_LIBDRM=y
+
+# --- SDL2: KMSDRM video, desktop GL, joystick/haptics --------------------
+BR2_PACKAGE_SDL2=y
+BR2_PACKAGE_SDL2_KMSDRM=y
+BR2_PACKAGE_SDL2_OPENGLES=y
+BR2_PACKAGE_RACESIM_SDL2_DESKTOP_GL=y
+
+# --- Audio: ALSA + OpenAL Soft ------------------------------------------
+BR2_PACKAGE_ALSA_LIB=y
+BR2_PACKAGE_ALSA_UTILS=y
+BR2_PACKAGE_ALSA_UTILS_APLAY=y
+BR2_PACKAGE_ALSA_UTILS_AMIXER=y
+BR2_PACKAGE_ALSA_UTILS_SPEAKER_TEST=y
+BR2_PACKAGE_OPENAL=y
+
+# --- The game -----------------------------------------------------------
+# Speed Dreams 2.4.2 + its base data; selects plib, GLU (over libOpenGL),
+# SDL2_mixer, libcurl, expat, ENet, cJSON, minizip, RHash.
+BR2_PACKAGE_SPEED_DREAMS=y
+BR2_PACKAGE_SPEED_DREAMS_ASSETS=y
+BR2_PACKAGE_RACESIM_TOOLS=y
+
+# --- Bring-up toolkit (small; remove once the board is settled) -----------
+BR2_PACKAGE_LIBDRM_INSTALL_TESTS=y
+BR2_PACKAGE_EVTEST=y
+BR2_PACKAGE_E2FSPROGS=y
+
+# --- Host tools for image assembly --------------------------------------
+BR2_PACKAGE_HOST_DOSFSTOOLS=y
+BR2_PACKAGE_HOST_GENIMAGE=y
+BR2_PACKAGE_HOST_MTOOLS=y

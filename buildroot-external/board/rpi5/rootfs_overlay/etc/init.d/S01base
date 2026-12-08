@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# Base system: CPU governor, /data layout, hotplug helper.
+# Everything here must be FAST: the game starts only after rcS returns.
+
+case "$1" in
+start)
+	# --- CPU: performance governor ----------------------------------------
+	# schedutil ramps the clock AFTER load appears; under the physics and audio
+	# threads that showed up as audio underruns on RetroArch-PI. The Pi 5 is
+	# a fixed-function appliance here: keep it at 2.4 GHz (the fan and the
+	# firmware's thermal throttling protect it).
+	for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+		[ -w "$g" ] && echo performance > "$g"
+	done
+
+	# --- /data ---------------------------------------------------------------
+	# Mounted by inittab's "mount -a" (fstab). If p3 is missing or would not
+	# mount (a corrupt or reformatted card), fall back to a tmpfs so the game
+	# still runs -- settings are then lost at power-off, which is logged.
+	if ! grep -q ' /data ' /proc/mounts; then
+		echo "S01base: /data not mounted -- using tmpfs (settings will not persist)" > /dev/kmsg
+		mount -t tmpfs -o mode=0755 tmpfs /data
+	fi
+	# dropbear: /etc/dropbear is a link to /data/dropbear (development image).
+	mkdir -p /data/home /data/cache/mesa /data/log /data/dropbear
+
+	# --- Hotplug ---------------------------------------------------------------
+	# No udev. Everything needed at boot is built into the kernel and devtmpfs
+	# creates the device nodes by itself. mdev is installed as the kernel's
+	# hotplug helper only so that a device plugged in later whose driver IS a
+	# module (a USB audio/network dongle, an exotic wheel) gets it loaded
+	# (/etc/mdev.conf: $MODALIAS rule).
+	[ -x /sbin/mdev ] && echo /sbin/mdev > /proc/sys/kernel/hotplug
+	# A wheel plugged in at power-on may have appeared before the helper.
+	/usr/sbin/racesim-wheel
+	;;
+stop)
+	;;
+*)
+	echo "Usage: $0 {start|stop}"
+	exit 1
+	;;
+esac
+exit 0

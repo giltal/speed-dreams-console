@@ -1,0 +1,68 @@
+#!/bin/sh
+#
+# Pick the sound output and write /run/asound.conf (/etc/asound.conf is a
+# symlink to it: the root filesystem is read-only).
+#
+# Speed Dreams plays through OpenAL Soft -> ALSA "default" -> this file.
+#
+# Choice, first match wins:
+#   1. /data/audio_card holding an ALSA card id (e.g. vc4hdmi1, Device): forced.
+#   2. A USB sound card (headphones/DAC on the rig).
+#   3. The HDMI port that has a display connected (HDMI0 is the port next to
+#      the USB-C power socket; card vc4hdmi0 <-> DRM connector HDMI-A-1).
+#   4. vc4hdmi0.
+#
+# The Pi 5's vc4 HDMI cards accept only IEC958_SUBFRAME_LE samples, so they are
+# opened through alsa-lib's "hdmi:" device (cards/vc4-hdmi.conf), which wraps
+# the iec958 plugin and takes ordinary PCM. (Learned on RetroArch-PI's Pi 4.)
+
+CONF=/run/asound.conf
+OVERRIDE=/data/audio_card
+
+card_ids() { sed -n 's/^ *[0-9]\+ \[\([^] ]*\) *\].*/\1/p' /proc/asound/cards 2>/dev/null; }
+
+pick() {
+	if [ -r "$OVERRIDE" ]; then
+		c=$(tr -dc 'A-Za-z0-9_' < "$OVERRIDE")
+		card_ids | grep -qx "$c" && { echo "$c"; return; }
+	fi
+	c=$(grep 'USB-Audio' /proc/asound/cards 2>/dev/null \
+		| sed -n 's/^ *[0-9]\+ \[\([^] ]*\) *\].*/\1/p' | head -1)
+	[ -n "$c" ] && { echo "$c"; return; }
+	for n in 1 2; do
+		for s in /sys/class/drm/card*-HDMI-A-$n/status; do
+			[ "$(cat "$s" 2>/dev/null)" = connected ] && { echo "vc4hdmi$((n - 1))"; return; }
+		done
+	done
+	echo vc4hdmi0
+}
+
+case "$1" in
+start)
+	card=$(pick)
+	case "$card" in
+		vc4hdmi*) pcm="hdmi:CARD=$card,DEV=0" ;;
+		*) pcm="hw:CARD=$card,DEV=0" ;;
+	esac
+	cat > "$CONF" <<EOF
+# GENERATED at boot by /etc/init.d/S10audio -- edits are lost at reboot.
+# Force a card: put its id (see /proc/asound/cards) into $OVERRIDE.
+pcm.!default {
+	type plug
+	slave.pcm "$pcm"
+}
+ctl.!default {
+	type hw
+	card $card
+}
+EOF
+	echo "S10audio: output $card ($pcm)" > /dev/kmsg
+	;;
+stop)
+	;;
+*)
+	echo "Usage: $0 {start|stop}"
+	exit 1
+	;;
+esac
+exit 0

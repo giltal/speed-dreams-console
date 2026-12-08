@@ -1,0 +1,11 @@
+config BR2_PACKAGE_GLU
+	bool "glu (over libglvnd libOpenGL)"
+	depends on BR2_PACKAGE_LIBGLVND
+	depends on BR2_PACKAGE_MESA3D_OPENGL_EGL
+	depends on !BR2_PACKAGE_LIBGLU
+	help
+	  Mesa's OpenGL Utility library (GLU 9.0.3), linked against
+	  libglvnd's libOpenGL. Buildroot's own libglu package needs a
+	  GLX libGL; this one works on an EGL-only system.
+
+	  https://gitlab.freedesktop.org/mesa/glu

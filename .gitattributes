@@ -1,0 +1,14 @@
+# Everything here is consumed on Linux (WSL build, BusyBox on the board):
+# every text file is LF, whatever core.autocrlf says. A CRLF in an init script,
+# kernel fragment or patch fails in ways that look like something else.
+# (Carried over from RetroArch-PI.)
+*           text=auto eol=lf
+buildroot-external/board/*/rootfs_overlay/** text eol=lf
+
+*.png       binary
+*.img       binary
+*.xz        binary
+*.bin       binary
+*.dtb       binary
+*.step      binary
+*.3mf       binary

@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# Power button -> clean poweroff. powerkeyd waits on the input devices for
+# KEY_POWER (the Pi 5's own button is a gpio-keys device) and runs "poweroff".
+# With POWER_OFF_ON_HALT=1 in the EEPROM (board/rpi5/eeprom-bootconf.txt) the
+# board then really powers down; a press of the same button starts it again.
+# A long press (~10 s) is a hard power-off done by the PMIC itself.
+
+case "$1" in
+start)
+	start-stop-daemon --start --background --exec /usr/sbin/powerkeyd
+	;;
+stop)
+	start-stop-daemon --stop --quiet --exec /usr/sbin/powerkeyd
+	;;
+*)
+	echo "Usage: $0 {start|stop}"
+	exit 1
+	;;
+esac
+exit 0

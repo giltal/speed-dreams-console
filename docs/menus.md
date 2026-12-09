@@ -46,6 +46,13 @@ Press the power button to start it again.
     to the Guest);
   - see its Records;
   - set its driver and controls (Driver & controls, below).
+- **Downloaded cars and tracks are shared** by every profile
+  (v2.4.2-racesim.6). They live in the Guest's dir; a profile's `cars/` and
+  `tracks/` are links to it (`../../cars`, `../../tracks`), made when the
+  profile is created. `racesim-session` moves what an older profile
+  downloaded into the Guest's dir and links it. Deleting a profile removes
+  its links, never the downloads (`portability::rmdir_r` does not follow
+  links).
 - Names can be up to 16 letters, digits, spaces and `- _ .`. Names are not
   case-sensitive and must be unique. "Guest" is reserved.
 

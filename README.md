@@ -129,7 +129,8 @@ in its own output directory and puts the image in `firmware/<board>/`.
 
 The image lands in `firmware/rpi5/sdcard.img.xz`. Flash it with Raspberry Pi
 Imager ("Use custom"), Etcher or Rufus. Details and bring-up steps:
-[docs/bringup.md](docs/bringup.md).
+[docs/bringup.md](docs/bringup.md). Before an image is released:
+[docs/release-test.md](docs/release-test.md).
 
 ## Changing the game
 
@@ -185,10 +186,13 @@ tools/bench/                       graphics benchmarks on a DEV image: a real 8-
 scripts/build.sh                   build in WSL; awake-build.ps1 [-Dev] [-Clean] keeps Windows awake meanwhile;
                                    push-to-pi.sh copies rebuilt files to a running DEV image over SSH;
                                    copy-card-data.ps1 reads a card's /data partition on Windows;
-                                   update-sd-assets.py refreshes the cars and tracks list
+                                   update-sd-assets.py refreshes the cars and tracks list;
+                                   check-image.sh and release-test.sh: the release test
+                                   (docs/release-test.md)
 docs/                              os-decision.md, bringup.md, menus.md (profiles, Race menu,
                                    on-screen keyboard), menu-redesign-analysis.md,
-                                   performance.md (what each graphics option costs on the Pi)
+                                   performance.md (what each graphics option costs on the Pi),
+                                   release-test.md (before publishing an image)
 hardware/                          3D-printable cases (STEP, 3MF) and renders
 local.mk.example                   build the game from a local checkout of the fork
 ```

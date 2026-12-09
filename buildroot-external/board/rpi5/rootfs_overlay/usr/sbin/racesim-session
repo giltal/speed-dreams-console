@@ -51,6 +51,51 @@ echo "=== $(cut -d' ' -f1 /proc/uptime) s after boot: starting Speed Dreams" >> 
 [ -x /usr/sbin/racesim-defaults ] \
 	&& /usr/sbin/racesim-defaults upgrade "$HOME/.speed-dreams-2" >> "$LOG" 2>&1
 
+# --- Downloaded cars and tracks, shared by every profile ---------------------
+# The Downloads screen installs into the current user settings dir. They
+# live in the Guest's dir; a profile's dir has links to them (cars ->
+# ../../cars, tracks -> ../../tracks), so each profile sees them all and
+# nothing is downloaded twice. The game links a new profile itself
+# (GfProfiles::create); here, a profile whose cars/ or tracks/ is a real
+# dir (from before v2.4.2-racesim.6) has its content moved to the Guest's,
+# keeping the newer revision of an asset both have, then gets the link.
+share_downloads() {
+	u=$1
+	for p in "$u"/profiles/*/; do
+		[ -f "${p}profile.xml" ] || continue
+		for d in cars tracks; do
+			mkdir -p "$u/$d"
+			if [ -d "$p$d" ] && [ ! -L "$p$d" ]; then
+				ok=1
+				# An asset: cars/models/<car> or tracks/<category>/<track>.
+				for a in "$p$d"/*/*/; do
+					[ -d "$a" ] || continue
+					a=${a%/}
+					dst=$u/${a#"$p"}
+					if [ -e "$dst" ]; then
+						new=$(head -n 1 "$a/.revision" 2>/dev/null || echo 0)
+						old=$(head -n 1 "$dst/.revision" 2>/dev/null || echo 0)
+						if [ "$new" -gt "$old" ] 2>/dev/null; then
+							rm -rf "$dst" && mv "$a" "$dst" || ok=0
+						fi
+					else
+						mkdir -p "${dst%/*}" && mv "$a" "$dst" || ok=0
+					fi
+				done
+				if [ $ok = 1 ]; then
+					rm -rf "$p$d" # what is left are older copies
+					echo "racesim-session: ${p}$d moved to the shared $u/$d" >> "$LOG"
+				else
+					echo "racesim-session: could not move all of ${p}$d; kept" >> "$LOG"
+					continue
+				fi
+			fi
+			[ -e "$p$d" ] || [ -L "$p$d" ] || ln -s "../../$d" "$p$d"
+		done
+	done
+}
+share_downloads "$HOME/.speed-dreams-2"
+
 # --- Shut down from the game ------------------------------------------------
 # The game's "Shut Down" (main menu, race menu) leaves this file when it
 # quits; then the Pi powers off, as with its power button (powerkeyd).

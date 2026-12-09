@@ -44,6 +44,13 @@ LOG=/data/log/speed-dreams.log
 [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 1048576 ] && mv -f "$LOG" "$LOG.old"
 echo "=== $(cut -d' ' -f1 /proc/uptime) s after boot: starting Speed Dreams" >> "$LOG"
 
+# --- New graphics defaults for the settings already on /data ---------------
+# After an image update: the Guest's and the profiles' settings get the
+# console's new defaults, once each, where the player left the old value
+# (racesim-defaults, graphics-defaults.list).
+[ -x /usr/sbin/racesim-defaults ] \
+	&& /usr/sbin/racesim-defaults upgrade "$HOME/.speed-dreams-2" >> "$LOG" 2>&1
+
 # --- Shut down from the game ------------------------------------------------
 # The game's "Shut Down" (main menu, race menu) leaves this file when it
 # quits; then the Pi powers off, as with its power button (powerkeyd).

@@ -1,0 +1,22 @@
+# graphics-defaults.list -- the console's graphics defaults, which the Pi 5
+# holds 50 FPS with (docs/performance.md). Read by racesim-defaults:
+#   - at build time, set in the installed defaults
+#     (/usr/share/games/speed-dreams-2/config), which the game copies to the
+#     Guest's settings on its first start, and a new profile from the Guest;
+#   - at every start, applied once to the settings already on /data (the
+#     Guest and each profile), where a setting still has the value it
+#     replaces: a value the player chose stays.
+#
+# One per line: <file in config/>|<setting>|<new value>|<value it replaces>
+# A line is applied to /data once (recorded in racesim-defaults.done); to
+# change a default again, add a line with the new value and the old one.
+#
+# Tyre smoke and skid marks (the game's own defaults; the data package
+# ships them off).
+graph.xml|smoke value|300|0
+graph.xml|skid value|20|0
+# Anisotropic filtering: the road stays sharp far ahead.
+screen.xml|anisotropic filtering|2|0
+# The sky dome at 20 km: a real sky with sun and clouds instead of a flat
+# background. ~3.5 ms of GPU per frame since the fork's draw-call fixes.
+graph.xml|sky dome distance|20000|0

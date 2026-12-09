@@ -111,16 +111,21 @@ define SPEED_DREAMS_GAMEPAD_DEFAULTS
 endef
 SPEED_DREAMS_POST_INSTALL_TARGET_HOOKS += SPEED_DREAMS_GAMEPAD_DEFAULTS
 
-# Smoke, skid marks and anisotropic filtering on by default: free on the Pi 5
-# (graphics-defaults.sed, docs/performance.md). After the data hook; fails if
-# a setting is no longer there to change.
+# The console's graphics defaults (graphics-defaults.list: smoke, skid marks,
+# anisotropic filtering, the sky dome; docs/performance.md), set in the
+# installed defaults by racesim-defaults, which fails if a setting is no
+# longer there to change. After the data hook. The script and the list are
+# installed too: racesim-session runs "racesim-defaults upgrade" at each
+# start, so a card updated to a new image gets new defaults in the settings
+# it already has, where the player left the old value.
 define SPEED_DREAMS_GRAPHICS_DEFAULTS
-	C=$(TARGET_DIR)/usr/share/games/speed-dreams-2/config; \
-	sed -i -f $(SPEED_DREAMS_PKGDIR)/graphics-defaults.sed $$C/graph.xml $$C/screen.xml && \
-	grep -q '"smoke value" val="300"' $$C/graph.xml && \
-	grep -q '"skid value" val="20"' $$C/graph.xml && \
-	grep -q '"sky dome distance" val="20000"' $$C/graph.xml && \
-	grep -q '"anisotropic filtering" val="2"' $$C/screen.xml
+	RACESIM_DEFAULTS_LIST=$(SPEED_DREAMS_PKGDIR)/graphics-defaults.list \
+		sh $(SPEED_DREAMS_PKGDIR)/racesim-defaults shipped \
+		$(TARGET_DIR)/usr/share/games/speed-dreams-2/config
+	$(INSTALL) -D -m 0755 $(SPEED_DREAMS_PKGDIR)/racesim-defaults \
+		$(TARGET_DIR)/usr/sbin/racesim-defaults
+	$(INSTALL) -D -m 0644 $(SPEED_DREAMS_PKGDIR)/graphics-defaults.list \
+		$(TARGET_DIR)/usr/share/racesim/graphics-defaults.list
 endef
 SPEED_DREAMS_POST_INSTALL_TARGET_HOOKS += SPEED_DREAMS_GRAPHICS_DEFAULTS
 

@@ -46,11 +46,25 @@ The SoC stayed at 2.4 GHz and peaked at 54 °C, so there was no throttling.
 | Car LOD factor, visibility, background landscape, cloud layers | as is | as is | No measurable difference |
 | Texture compression | on | keep on | Off costs +2.8 ms GPU with nothing to show for it |
 
-The recommended set together (smoke 300, skid 20, anisotropic 2, mirror
-off) measured the same as the baseline: 50 FPS chase and in-car once
+Before the draw-call fixes, the first recommended set together (smoke 300,
+skid 20, anisotropic 2, mirror off) measured the same as the baseline: 50 FPS chase and in-car once
 spread out, ~25 FPS in the pack (table below).
 
-None of this is applied yet: the image still ships the settings in "Now".
+**Applied:** smoke 300, skid marks 20, anisotropic filtering 2 and the sky
+dome at 20 km are the image's defaults ("Now" is what the data package
+ships). They are listed in
+`buildroot-external/package/speed-dreams/graphics-defaults.list`, which
+`racesim-defaults` reads:
+- **At build time** it sets them in the game's installed defaults. The Guest
+  copies those on its first start, and a new profile copies the Guest.
+- **At every start** (`racesim-session`, before the game) it applies each
+  default once to the settings already on `/data`, the Guest's and every
+  profile's. A setting is changed only if it still has the value the
+  default replaces, so a value the player chose stays. What has been
+  applied is recorded in `/data/home/.speed-dreams-2/racesim-defaults.done`,
+  so a player who turns an option back off keeps it off. A card updated
+  to a new image gets the new defaults this way. To change a default
+  later, add a line with the new value and the value it replaces.
 
 ## Results
 

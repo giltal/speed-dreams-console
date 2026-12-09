@@ -72,6 +72,8 @@ grep -q 'remount,rw' "$TARGET_DIR/etc/inittab" \
 	&& fail "inittab remounts the root read-write; it must stay read-only"
 [ -x "$TARGET_DIR/usr/sbin/racesim-session" ] || fail "no /usr/sbin/racesim-session"
 [ -x "$TARGET_DIR/usr/sbin/racesim-wheel" ] || fail "no /usr/sbin/racesim-wheel (mdev runs it for input devices)"
+[ -x "$TARGET_DIR/usr/sbin/racesim-defaults" ] && [ -f "$TARGET_DIR/usr/share/racesim/graphics-defaults.list" ] \
+	|| fail "no /usr/sbin/racesim-defaults or its list (speed-dreams package)"
 [ -x "$TARGET_DIR/usr/sbin/powerkeyd" ] || fail "no /usr/sbin/powerkeyd (racesim-tools)"
 [ -x "$TARGET_DIR/sbin/mdev" ] || fail "no /sbin/mdev (BusyBox): hotplugged modules would never load"
 

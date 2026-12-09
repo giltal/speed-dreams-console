@@ -23,7 +23,7 @@
 #     speed-dreams.net ("Base assets (all architectures)", a .deb, 108 MB:
 #     cars, tracks, robots' data, menus). Installed as-is, then the console's
 #     menu screens over it.
-SPEED_DREAMS_VERSION = 0bb878e43027e6f33c2e71c182e5d05ee531d675
+SPEED_DREAMS_VERSION = b99ecb5ba49f1a6f1641d8bfe13f1c041d17401f
 SPEED_DREAMS_SITE = $(call github,giltal,speed-dreams,$(SPEED_DREAMS_VERSION))
 SPEED_DREAMS_FREESOLID = FreeSOLID-2.1.2.zip
 SPEED_DREAMS_DATA_DEB = 796b5cc8e16a970f595b1b23c9e9dc2b
@@ -110,6 +110,18 @@ define SPEED_DREAMS_GAMEPAD_DEFAULTS
 	grep -q '"multiplier" unit="" val="250"' $$F
 endef
 SPEED_DREAMS_POST_INSTALL_TARGET_HOOKS += SPEED_DREAMS_GAMEPAD_DEFAULTS
+
+# Smoke, skid marks and anisotropic filtering on by default: free on the Pi 5
+# (graphics-defaults.sed, docs/performance.md). After the data hook; fails if
+# a setting is no longer there to change.
+define SPEED_DREAMS_GRAPHICS_DEFAULTS
+	C=$(TARGET_DIR)/usr/share/games/speed-dreams-2/config; \
+	sed -i -f $(SPEED_DREAMS_PKGDIR)/graphics-defaults.sed $$C/graph.xml $$C/screen.xml && \
+	grep -q '"smoke value" val="300"' $$C/graph.xml && \
+	grep -q '"skid value" val="20"' $$C/graph.xml && \
+	grep -q '"anisotropic filtering" val="2"' $$C/screen.xml
+endef
+SPEED_DREAMS_POST_INSTALL_TARGET_HOOKS += SPEED_DREAMS_GRAPHICS_DEFAULTS
 
 # The console's menu screens (the fork's racesim/data/menu/): the one-screen
 # race menu, the player profiles, the on-screen keyboard, and the main, exit

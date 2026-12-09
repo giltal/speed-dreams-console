@@ -23,11 +23,11 @@ The SoC stayed at 2.4 GHz and peaked at 54 °C, so there was no throttling.
   room on both the CPU (~12 ms) and the GPU (~6 ms).
 - **Free upgrades:** smoke, skid marks, anisotropic filtering, larger
   textures. None of them costs a measurable frame.
-- **Biggest single win:** **turning off the in-car rear-view mirror**. It
-  draws the whole scene twice. With it off, the in-car view goes from
-  ~40 FPS to a steady 50 FPS once the pack spreads out.
-- **Avoid:** the sky dome (−7 FPS in chase, half the frame rate in-car),
-  multi-texturing (5 FPS at the start: something in it is broken here),
+- **The sky dome and the in-car mirror are affordable now.** Before the
+  draw-call fixes the mirror cost ~10 FPS and the sky dome half the in-car
+  frame rate; now both hold 50 FPS, even together in the pack (see
+  "The sky dome after the fixes").
+- **Avoid:** multi-texturing (5 FPS at the start: something in it is broken here),
   and **MSAA, which stops the game from starting a race at all** on this
   display path.
 
@@ -40,7 +40,7 @@ The SoC stayed at 2.4 GHz and peaked at 54 °C, so there was no throttling.
 | Anisotropic filtering (OpenGL) | 0 | **2** | Sharper road far ahead; +2.5 ms GPU, but the GPU has room |
 | Max texture size (OpenGL) | 1024 | 2048 or 4096 | No cost measured; memory use not measured (2 GB board) |
 | Rear-view mirror, in-car | on | on | Cost ~10 FPS before the draw-call fixes; with them the in-car view holds 50 FPS with the mirror |
-| Sky dome distance (Graphics) | 0 | **keep 0** | −7 FPS chase, −25 FPS in-car; +8 ms CPU and +4 ms GPU per frame |
+| Sky dome distance (Graphics) | 0 | **20000** (a real sky with sun and clouds) | Since the draw-call fixes: 50 FPS chase and in-car; +3.5 ms GPU chase, +5 ms in-car (16 of 20 ms) |
 | Multi-texturing (OpenGL) | off | **keep off** | ~190 ms CPU per frame at the start: needs investigating |
 | Multi-sampling / MSAA (OpenGL) | off | **keep off; hide it** | The game can't create its display with MSAA (2 or 4×) and crashes at race start |
 | Car LOD factor, visibility, background landscape, cloud layers | as is | as is | No measurable difference |
@@ -240,9 +240,37 @@ display lists. `RACESIM_STRIPIFY=1` brings back the old loading.
 The cars look the same (checked side by side). The main thread now needs
 ~6 ms of each 20 ms frame with the pack in view, and the GPU ~6 ms
 (in-car ~11 ms). That leaves room for 60 Hz and for the options that were
-too expensive before (the sky dome); those need measuring again. One run
+too expensive before (the sky dome, measured below). One run
 had a single 363 ms stall at sim 20 s; an earlier build had one too
 (268 ms), so it is not from these changes.
+
+## The sky dome after the fixes
+
+Measured again on the fork with merged car parts (v2.4.2-racesim.4), same
+race; the original results are in the main table above.
+
+| Run | Start: FPS | Start: 1% low | Start: main ms | Start: GPU ms | Open: FPS | Open: 1% low | Open: main ms | Open: GPU ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline (no sky dome) | 51.1 | 49.4 | 5.8 | 6.3 | 51.2 | 48.5 | 3.6 | 5.1 |
+| Sky dome 12 km | 51.1 | 49.3 | 6.4 | 9.7 | 51.1 | 48.2 | 6.8 | 8.6 |
+| Sky dome 20 km (2 runs) | 51.1 | 49.3 | 6.5 | 9.6 | 50.9 | 36.7 | 7.0 | 8.6 |
+| Sky dome 20 km, 3 cloud layers | 51.0 | 49.4 | 6.8 | 9.5 | 51.1 | 48.4 | 7.0 | 8.4 |
+| Sky dome 20 km, static time of day | 51.1 | 49.2 | 6.7 | 9.6 | 51.1 | 47.3 | 7.1 | 8.4 |
+| In-car, mirror on, no sky dome | 51.0 | 49.4 | 6.3 | 10.9 | 51.1 | 48.0 | 4.6 | 9.5 |
+| In-car, mirror on, sky dome 20 km | 51.0 | 47.0 | 10.5 | 16.2 | 51.0 | 48.3 | 10.4 | 14.7 |
+
+- **Every sky dome setting holds 50 FPS now**, in the chase and in-car
+  view, with the pack in view and spread out. Before the fixes it cost
+  ~7 FPS in the chase view and half the in-car frame rate.
+- It costs **~3.5 ms of GPU per frame** in the chase view (6 → 9.6 ms of
+  20) and ~1–3 ms of main thread. Cloud layers and the static time of day
+  make no difference.
+- **In-car with the mirror is the tightest case:** the GPU at ~16 ms of
+  the 20 ms a frame has at 50 Hz, and the 1% low dips to 47 FPS. A 60 Hz
+  mode would not hold there (16.7 ms a frame).
+- One of the two 20 km runs had a single 416 ms stall once the cars had
+  spread out (hence its 1% low); the same kind of stall shows up now and
+  then without the sky dome too.
 
 ## How it was measured
 

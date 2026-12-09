@@ -119,6 +119,7 @@ define SPEED_DREAMS_GRAPHICS_DEFAULTS
 	sed -i -f $(SPEED_DREAMS_PKGDIR)/graphics-defaults.sed $$C/graph.xml $$C/screen.xml && \
 	grep -q '"smoke value" val="300"' $$C/graph.xml && \
 	grep -q '"skid value" val="20"' $$C/graph.xml && \
+	grep -q '"sky dome distance" val="20000"' $$C/graph.xml && \
 	grep -q '"anisotropic filtering" val="2"' $$C/screen.xml
 endef
 SPEED_DREAMS_POST_INSTALL_TARGET_HOOKS += SPEED_DREAMS_GRAPHICS_DEFAULTS

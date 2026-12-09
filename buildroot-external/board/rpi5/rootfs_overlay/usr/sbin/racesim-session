@@ -60,8 +60,14 @@ rm -f "$RACESIM_POWEROFF_FLAG"
 SD=/usr/games/speed-dreams-2
 [ -x "$SD" ] || SD=/usr/bin/speed-dreams-2
 t0=$(cut -d. -f1 /proc/uptime)
-LD_PRELOAD=$GLARB "$SD" "$@" >> "$LOG" 2>&1
-rc=$?
+# The game's output goes to the log through a pipe. Written straight to the
+# SD card, a log line can wait 0.5-1.6 s for the ext4 journal, and the game
+# writes from its main thread, so the race froze for that long; through the
+# pipe only cat waits.
+{ LD_PRELOAD=$GLARB "$SD" "$@" 2>&1; echo $? > "$XDG_RUNTIME_DIR/game.rc"; } \
+	| cat >> "$LOG"
+rc=$(cat "$XDG_RUNTIME_DIR/game.rc" 2>/dev/null || echo 1)
+rm -f "$XDG_RUNTIME_DIR/game.rc"
 echo "=== Speed Dreams exited with status $rc" >> "$LOG"
 if [ -f "$RACESIM_POWEROFF_FLAG" ]; then
 	rm -f "$RACESIM_POWEROFF_FLAG"

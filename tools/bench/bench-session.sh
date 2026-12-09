@@ -27,6 +27,10 @@ fi
 args=$(cat "$ARGS")
 rm -f "$ARGS" "$XDG_RUNTIME_DIR/bench.done"
 [ -f "$XDG_RUNTIME_DIR/bench.env" ] && . "$XDG_RUNTIME_DIR/bench.env"
-LD_PRELOAD=/usr/lib/libglarb.so /usr/games/speed-dreams-2 $args > /data/bench/game.log 2>&1
-echo $? > "$XDG_RUNTIME_DIR/bench.done"
+# The game's output goes through a pipe: a write to the SD card can wait
+# a second or more for the ext4 journal, and the game must not (see
+# racesim-session).
+{ LD_PRELOAD=/usr/lib/libglarb.so /usr/games/speed-dreams-2 $args 2>&1
+  echo $? > "$XDG_RUNTIME_DIR/bench.rc"; } | cat > /data/bench/game.log
+mv -f "$XDG_RUNTIME_DIR/bench.rc" "$XDG_RUNTIME_DIR/bench.done"
 exit 0

@@ -66,13 +66,15 @@ add)
 	;;
 run)
 	name=$2; end=${3:-100}; swap=${4:-}
-	csv=$D/out/$name.csv; sys=$D/out/$name.sys
-	rm -f "$csv" "$sys" "$D/out/$name.sim" "$D/out/$name.prof" $RUN/bench.done
+	# The game's per-frame logs go to RAM and are moved to the SD card
+	# after the race: a write to the SD card can stall the game.
+	csv=$RUN/$name.csv; sys=$D/out/$name.sys
+	rm -f "$D/out/$name.csv" "$sys" "$D/out/$name.sim" "$D/out/$name.prof" $RUN/bench.done
 	{
 		echo "export RACESIM_FPSLOG=$csv"
 		echo "export RACESIM_BENCH_END=$end"
-		echo "export RACESIM_SIMLOG=$D/out/$name.sim"
-		echo "export RACESIM_FRAMEPROF=$D/out/$name.prof"
+		echo "export RACESIM_SIMLOG=$RUN/$name.sim"
+		echo "export RACESIM_FRAMEPROF=$RUN/$name.prof"
 		[ -n "$swap" ] && echo "export RACESIM_SWAP_INTERVAL=$swap"
 		[ -f "$D/extra.env" ] && cat "$D/extra.env"
 		true
@@ -102,6 +104,9 @@ run)
 	t=0
 	while [ ! -f $RUN/bench.done ] && [ $t -lt 400 ]; do sleep 2; t=$((t+2)); done
 	kill $sampler 2>/dev/null || true
+	for x in csv sim prof; do
+		[ -f "$RUN/$name.$x" ] && mv -f "$RUN/$name.$x" "$D/out/$name.$x"
+	done
 	if [ -f $RUN/bench.done ]; then
 		echo "bench: $name done (status $(cat $RUN/bench.done), $t s)"
 	else

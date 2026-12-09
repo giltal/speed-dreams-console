@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE params SYSTEM "params.dtd">
+
+<!-- The benchmark race (tools/bench): eight AI cars at Espie, the camera on
+     the last car on the grid, so the pack is in view. Installed as the
+     Guest's quickrace.xml while benchmarking; bench.sh teardown restores it. -->
+<params name="Quick Race" version="1.26">
+  <section name="Header">
+    <attstr name="name" val="Quick Race"/>
+    <attstr name="type" val="Quick"/>
+    <attstr name="description" val="Quick Race"/>
+    <attnum name="priority" val="90"/>
+    <attstr name="menu image" val="data/img/splash-quickrace.jpg"/>
+    <attstr name="run image" val="data/img/splash-run-practice.jpg"/>
+  </section>
+
+  <section name="Tracks">
+    <attnum name="maximum number" val="1"/>
+    <section name="1">
+      <attstr name="name" val="espie"/>
+      <attstr name="category" val="circuit"/>
+    </section>
+
+  </section>
+
+  <section name="Races">
+    <section name="1">
+      <attstr name="name" val="Quick Race"/>
+    </section>
+
+  </section>
+
+  <section name="Quick Race">
+    <attnum name="laps" val="10"/>
+    <attnum name="distance" unit="km" val="0"/>
+    <attstr name="type" val="race"/>
+    <attstr name="starting order" val="drivers list"/>
+    <attstr name="restart" val="yes"/>
+    <attnum name="sessiontime" unit="s" val="0"/>
+    <attstr name="display mode" val="normal"/>
+    <attstr name="rain" val="none"/>
+    <attstr name="clouds" val="scarce clouds"/>
+    <attstr name="time of day" val="afternoon"/>
+    <attstr name="season" val="now"/>
+    <attstr name="weather" val="config"/>
+    <section name="Starting Grid">
+      <attnum name="rows" val="2"/>
+      <attnum name="distance to start" val="25"/>
+      <attnum name="distance between columns" val="20"/>
+      <attnum name="offset within a column" val="10"/>
+      <attnum name="initial speed" val="0"/>
+      <attnum name="initial height" val="0.2"/>
+    </section>
+
+  </section>
+
+  <section name="Drivers">
+    <attnum name="maximum number" val="40"/>
+    <attstr name="rejected types" val="networkhuman"/>
+    <section name="1">
+      <attstr name="driver name" val="Edoardo Rizzo"/>
+      <attstr name="module" val="simplix"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="2">
+      <attstr name="driver name" val="Oscar Lee"/>
+      <attstr name="module" val="dandroid"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="3">
+      <attstr name="driver name" val="Ema Juric"/>
+      <attstr name="module" val="simplix"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="4">
+      <attstr name="driver name" val="Henry Mueller"/>
+      <attstr name="module" val="dandroid"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="5">
+      <attstr name="driver name" val="Yamato Yamaguchi"/>
+      <attstr name="module" val="dandroid"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="6">
+      <attstr name="driver name" val="Ginevra Rizzo"/>
+      <attstr name="module" val="shadow"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="7">
+      <attstr name="driver name" val="Noah Rodriguez"/>
+      <attstr name="module" val="dandroid"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+    <section name="8">
+      <attstr name="driver name" val="Giulia Fontana"/>
+      <attstr name="module" val="simplix"/>
+      <attnum name="extended" val="0"/>
+    </section>
+
+  </section>
+
+  <section name="Drivers Start List">
+  </section>
+
+</params>

@@ -11,3 +11,4 @@
 
 # Build packages from local checkouts (see local.mk.example).
 /local.mk
+/bench-results/

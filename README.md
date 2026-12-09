@@ -174,12 +174,15 @@ tools/                             powerkeyd.c; glarb.c + glarb-stubs.S: the ARB
                                    virtual Xbox pad (uinput) for testing the menus over SSH
                                    on a DEV image (not in the image: build it with the
                                    toolchain, copy it to /data, modprobe uinput)
+tools/bench/                       graphics benchmarks on a DEV image: a real 8-car race, a per-frame
+                                   log from the game, CPU/GPU load (results: docs/performance.md)
 scripts/build.sh                   build in WSL; awake-build.ps1 [-Dev] [-Clean] keeps Windows awake meanwhile;
                                    push-to-pi.sh copies rebuilt files to a running DEV image over SSH;
                                    copy-card-data.ps1 reads a card's /data partition on Windows;
                                    update-sd-assets.py refreshes the cars and tracks list
 docs/                              os-decision.md, bringup.md, menus.md (profiles, Race menu,
-                                   on-screen keyboard), menu-redesign-analysis.md
+                                   on-screen keyboard), menu-redesign-analysis.md,
+                                   performance.md (what each graphics option costs on the Pi)
 hardware/                          3D-printable cases (STEP, 3MF) and renders
 local.mk.example                   build the game from a local checkout of the fork
 ```

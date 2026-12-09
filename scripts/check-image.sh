@@ -45,6 +45,12 @@ expect present $SD/data/menu drivermenu.xml "game v2.4.2-racesim.5 or later"
 debugfs -R "cat /usr/sbin/racesim-session" "$I" 2>/dev/null | grep -q '^share_downloads ' \
 	&& pass "racesim-session shares the downloads between profiles" \
 	|| fail "racesim-session does not share the downloads (older than v2.4.2-racesim.6)"
+debugfs -R "cat /etc/init.d/rcK" "$I" 2>/dev/null | grep -q 'killall -KILL speed-dreams-2' \
+	&& pass "rcK stops the game before unmounting /data (no journal replay at boot)" \
+	|| fail "rcK does not stop the game: /data is replayed at every boot"
+debugfs -R "cat /etc/init.d/S40network" "$I" 2>/dev/null | grep -q 'ifup -a .*&$' \
+	&& pass "network starts in the background" \
+	|| fail "S40network waits for DHCP before the game starts"
 if [ "${DEV:-0}" = 1 ]; then
 	expect present /usr/sbin dropbear "SSH on the development image"
 else

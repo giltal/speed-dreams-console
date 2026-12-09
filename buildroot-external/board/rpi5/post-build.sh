@@ -30,9 +30,9 @@ fail() {
 # network, ...). Each costs boot time before the game can start, and several
 # write to the root filesystem, which is read-only here. Keep only ours, plus
 # what the development fragment (board/rpi5/dev.fragment) asks for.
-keep="S01base S10audio S20powerkeyd"
+keep="S01base S10audio S20powerkeyd S40network S41time"
 if grep -q '^BR2_PACKAGE_DROPBEAR=y' "$BR2_CONFIG"; then
-	keep="$keep S40network S50dropbear"
+	keep="$keep S50dropbear"
 fi
 for s in "$TARGET_DIR"/etc/init.d/S??*; do
 	[ -e "$s" ] || continue
@@ -45,6 +45,28 @@ done
 for s in $keep; do
 	[ -x "$TARGET_DIR/etc/init.d/$s" ] || fail "init script $s missing or not executable"
 done
+
+# --- Extra cars and tracks: only in a FULL=1 image ---------------------------
+# target/ is incremental: after a FULL=1 build the pack is still there.
+# Without speed-dreams-assets, remove every directory it installs, so the
+# normal image keeps only the base data (one car, one track) and the rest
+# comes from the game's Downloads screen.
+if ! grep -q '^BR2_PACKAGE_SPEED_DREAMS_ASSETS=y' "$BR2_CONFIG"; then
+	SD="$TARGET_DIR/usr/share/games/speed-dreams-2"
+	grep -v '^#' "$BR2_EXTERNAL_RACESIM_PATH/package/speed-dreams-assets/assets.list" |
+	while read -r type category directory revision url; do
+		case $type in
+			track) d="$SD/tracks/$category/$directory" ;;
+			car) d="$SD/cars/models/$directory" ;;
+			*) continue ;;
+		esac
+		# Only what the pack installed has a .revision file (the base data's
+		# jarama and sc-cavallo-360 are not in the list, and have none).
+		if [ -f "$d/.revision" ]; then rm -rf "$d"; fi
+	done
+	# And the track categories left empty (dirt, road, ...).
+	find "$SD/tracks" -mindepth 1 -maxdepth 1 -type d -empty -delete
+fi
 
 # --- Read-only root: writable paths ---------------------------------------
 mkdir -p "$TARGET_DIR/data"
@@ -61,8 +83,14 @@ if grep -q '^BR2_PACKAGE_DROPBEAR=y' "$BR2_CONFIG"; then
 		echo "post-build.sh (rpi5): SSH key login for root from $key"
 	fi
 else
-	# The target directory is incremental: drop a key a DEV=1 build left.
+	# The target directory is incremental: drop a key, and the SSH server and
+	# strace, a DEV=1 build left (build.sh reinstalls them for the next one).
 	rm -f "$TARGET_DIR/root/.ssh/authorized_keys"
+	rm -rf "$TARGET_DIR/etc/dropbear"
+	rm -f "$TARGET_DIR/usr/sbin/dropbear" "$TARGET_DIR/usr/bin/dropbearkey" \
+		"$TARGET_DIR/usr/bin/dropbearconvert" "$TARGET_DIR/usr/bin/dbclient" \
+		"$TARGET_DIR/usr/bin/scp" "$TARGET_DIR/usr/bin/ssh" "$TARGET_DIR/usr/bin/strace" \
+		"$TARGET_DIR/usr/bin/strace-log-merge"
 fi
 
 # --- inittab: ours, not Buildroot's ----------------------------------------

@@ -9,7 +9,8 @@
 #   wsl bash /mnt/c/RaspberryPI_Projects/RPI5_RaceSimulator/scripts/build.sh              # full image
 #   wsl bash /mnt/c/RaspberryPI_Projects/RPI5_RaceSimulator/scripts/build.sh defconfig    # (re)apply defconfig only
 #   wsl bash /mnt/c/RaspberryPI_Projects/RPI5_RaceSimulator/scripts/build.sh speed-dreams-rebuild
-#   DEV=1 wsl bash .../build.sh          # + Ethernet/SSH (board/<board>/dev.fragment)
+#   DEV=1 wsl bash .../build.sh          # + SSH (board/<board>/dev.fragment)
+#   FULL=1 wsl bash .../build.sh         # + every car and track (board/<board>/full.fragment)
 #
 # Layout (same conventions as RetroArch-PI):
 #   ~/rpi5sim/buildroot   Buildroot 2026.02.3, cloned from ~/bpi/buildroot
@@ -48,11 +49,18 @@ apply_defconfig() {
 		cat "$PROJ/buildroot-external/board/$BOARD/dev.fragment" >> "$OUT/.config"
 		make O="$OUT" olddefconfig
 	fi
+	if [ "${FULL:-0}" = 1 ]; then
+		echo "build.sh: FULL=1 -- merging board/$BOARD/full.fragment"
+		cat "$PROJ/buildroot-external/board/$BOARD/full.fragment" >> "$OUT/.config"
+		make O="$OUT" olddefconfig
+	fi
 	# Kconfig drops symbols whose dependencies are unmet WITHOUT an error.
 	# Every line of the defconfig must be in .config.
 	missing=0
 	while IFS= read -r l; do
 		case "$l" in ''|'#'*) continue ;; esac
+		# A fragment may override a defconfig value (FULL=1: the root size).
+		grep -q "^${l%%=*}=" "$PROJ/buildroot-external/board/$BOARD/full.fragment" 			&& [ "${FULL:-0}" = 1 ] && continue
 		grep -qxF "$l" "$OUT/.config" || { echo "build.sh: defconfig line not in .config: $l" >&2; missing=1; }
 	done < <(grep -v '^#' "$PROJ/buildroot-external/configs/$DEFCONFIG")
 	[ "$missing" -eq 0 ] || { echo "build.sh: fix the defconfig (unmet dependencies)" >&2; exit 1; }
@@ -68,10 +76,11 @@ else
 	rm -f "$OUT/local.mk"
 fi
 
-# The image flavour of the last applied config (normal / dev): switching
-# flavour must re-apply the defconfig, or a normal build after a DEV=1 one
-# would still carry SSH.
+# The image flavour of the last applied config (normal / dev, -full):
+# switching flavour must re-apply the defconfig, or a normal build after a
+# DEV=1 one would still carry SSH.
 MODE=$([ "${DEV:-0}" = 1 ] && echo dev || echo normal)
+[ "${FULL:-0}" = 1 ] && MODE=$MODE-full
 if [ ! -f "$OUT/.config" ] || [ "${1:-}" = "defconfig" ] \
 	|| [ "$(cat "$OUT/.racesim-mode" 2>/dev/null)" != "$MODE" ]; then
 	apply_defconfig
@@ -89,11 +98,11 @@ JLEVEL=${JLEVEL:-$(nproc)}
 if [ $# -eq 0 ]; then
 	make O="$OUT" racesim-tools-dirclean rpi-firmware-dirclean >/dev/null
 	# post-build.sh deletes init scripts the normal image does not run
-	# (S40network, S50dropbear). Buildroot does not reinstall a package it
-	# has already built, so put them back for the development image.
-	if [ "$MODE" = dev ]; then
-		make O="$OUT" ifupdown-scripts-reinstall dropbear-reinstall >/dev/null
-	fi
+	# (S50dropbear). Buildroot does not reinstall a package it has already
+	# built, so put it back for the development image.
+	case $MODE in dev*)
+		make O="$OUT" dropbear-reinstall strace-reinstall >/dev/null ;;
+	esac
 fi
 
 echo "build.sh: $(date '+%F %T') make ${*:-all} BR2_JLEVEL=$JLEVEL (log: $LOG)"
@@ -109,7 +118,7 @@ fi
 if [ $# -eq 0 ]; then
 	F="$PROJ/firmware/$BOARD"
 	I="$OUT/images/sdcard.img"
-	N="sdcard$([ "$MODE" = dev ] && echo -dev)"
+	N=sdcard$(case $MODE in dev*) echo -dev ;; esac)$(case $MODE in *-full) echo -full ;; esac)
 	mkdir -p "$F"
 	echo "build.sh: compressing $N.img ($(du -h --apparent-size "$I" | cut -f1))"
 	xz -T0 -3 -c "$I" > "$F/$N.img.xz.tmp" && mv "$F/$N.img.xz.tmp" "$F/$N.img.xz"

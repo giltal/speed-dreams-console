@@ -3,6 +3,44 @@
 # Base system: CPU governor, /data layout, hotplug helper.
 # Everything here must be FAST: the game starts only after rcS returns.
 
+# Grow p3 (/data, last on the card) to the end of the card, mounted: its MBR
+# entry, then the kernel's view of it (resizepart), then ext4 (resize2fs, on
+# line). Ends on a 4 MiB boundary, as genimage.cfg lays the card out.
+grow_data() {
+	disk=/dev/mmcblk0
+	sys=/sys/block/mmcblk0
+	[ -r $sys/mmcblk0p3/start ] && grep -q "^$disk""p3 /data ext4" /proc/mounts || return 0
+	start=$(cat $sys/mmcblk0p3/start)
+	size=$(cat $sys/mmcblk0p3/size)
+	new=$(( $(cat $sys/size) / 8192 * 8192 - start ))
+	if [ $new -gt $(( size + 8192 )) ]; then
+		# MBR partition 3: entry at 446 + 2*16; first sector at +8, sector
+		# count at +12, little-endian. Only if it is the p3 we expect.
+		[ "$(od -An -tx1 -j510 -N2 $disk | tr -d ' \n')" = 55aa ] || return 0
+		[ "$(od -An -tu4 -j486 -N4 $disk | tr -d ' \n')" = "$start" ] || return 0
+		echo "S01base: growing /data from $((size / 2048)) to $((new / 2048)) MiB" > /dev/kmsg
+		printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $((new & 255)) $((new >> 8 & 255)) \
+			$((new >> 16 & 255)) $((new >> 24 & 255)))" |
+			dd of=$disk bs=1 seek=490 count=4 conv=notrunc 2>/dev/null
+		sync
+		resizepart $disk 3 $new || {
+			echo "S01base: resizepart failed; /data grows after a reboot" > /dev/kmsg
+			return 0
+		}
+		size=$new
+	fi
+	# The filesystem: also when only the table was grown (a failed attempt).
+	# ext4 takes a few % for itself: grow if it is under 90% of the partition.
+	fs=$(df -k /data | awk 'NR == 2 { print $2 }')
+	if [ $(( fs * 2 )) -lt $(( size * 9 / 10 )) ]; then
+		if resize2fs ${disk}p3 > /dev/null 2>&1; then
+			echo "S01base: /data is now $(df -m /data | awk 'NR == 2 { print $2 }') MiB" > /dev/kmsg
+		else
+			echo "S01base: resize2fs on /data failed" > /dev/kmsg
+		fi
+	fi
+}
+
 case "$1" in
 start)
 	# --- CPU: performance governor ----------------------------------------
@@ -24,6 +62,9 @@ start)
 	fi
 	# dropbear: /etc/dropbear is a link to /data/dropbear (development image).
 	mkdir -p /data/home /data/cache/mesa /data/log /data/dropbear
+	# The image's /data is 512 MB; the cars and tracks the game downloads go
+	# there, so give it the rest of the card (once: afterwards it ends there).
+	grow_data &
 
 	# --- Hotplug ---------------------------------------------------------------
 	# No udev. Everything needed at boot is built into the kernel and devtmpfs

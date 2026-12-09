@@ -1,0 +1,20 @@
+#!/bin/sh
+#
+# Clock from the network. The Pi 5 has an RTC but no battery here, so every
+# boot starts in 1970, and HTTPS (the game's Downloads screen) refuses
+# certificates that are "not yet valid". BusyBox ntpd keeps retrying in the
+# background until the network (S40network) is up, and then keeps the clock.
+
+case "$1" in
+start)
+	ntpd -p pool.ntp.org
+	;;
+stop)
+	killall ntpd 2>/dev/null
+	;;
+*)
+	echo "Usage: $0 {start|stop}"
+	exit 1
+	;;
+esac
+exit 0

@@ -1,0 +1,7 @@
+# Every extra car and track built into the image (about 5.5 GB installed),
+# merged on top of rpi5_racesim_defconfig by
+#     FULL=1 scripts/build.sh
+# Too big for a GitHub release (2 GB per file); the normal image leaves them
+# to the game's Downloads screen.
+BR2_PACKAGE_SPEED_DREAMS_ASSETS=y
+BR2_TARGET_ROOTFS_EXT2_SIZE="6144M"

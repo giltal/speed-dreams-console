@@ -7,15 +7,17 @@ The SoC stayed at 2.4 GHz and peaked at 54 °C, so there was no throttling.
 
 ## The short version
 
-- **Racing in the pack was limited by the CPU, not by graphics.** With all
-  eight cars together (the first ~30 s), the game's main thread was at
-  100 % of one core: about 40 ms per frame, so **~25 FPS**. Profiling showed
-  that the AI drivers and the physics take only ~1 ms of that; ~38 ms went
-  into sending the track's and the cars' vertices to the driver, one call
-  per vertex, every frame. **The fork now compiles that geometry into
-  display lists once at race start: the pack runs at ~38 FPS (+55 %) and
-  the in-car view at ~35 FPS, with the picture unchanged** (see
-  "Display lists" below).
+- **Racing in the pack was limited by the CPU, not by graphics, and that is
+  now fixed.** With all eight cars together (the first ~30 s), the game's
+  main thread was at 100 % of one core: about 40 ms per frame, so
+  **~25 FPS**. Profiling showed the AI drivers and the physics take only
+  ~1 ms of that (so spreading them over the other cores would not help).
+  The rest was the cost of draw calls: the track and cars went to the
+  driver one vertex at a time, and each car was ~900 separate pieces. The
+  fork now compiles the models into display lists and merges each car's
+  pieces: **the pack runs at a steady 50 FPS (the display's cap) with the
+  main thread at ~6 ms per frame, in the chase and in the in-car view, the
+  picture unchanged** (see "Where the pack's frame time went" below).
 - **Once the cars spread out, the game holds 50 FPS** (the display's
   refresh rate; vsync can't be turned off on this display path), with spare
   room on both the CPU (~12 ms) and the GPU (~6 ms).
@@ -37,7 +39,7 @@ The SoC stayed at 2.4 GHz and peaked at 54 °C, so there was no throttling.
 | Skid marks (Graphics) | 0 | **20** (the game's default) | No measurable cost |
 | Anisotropic filtering (OpenGL) | 0 | **2** | Sharper road far ahead; +2.5 ms GPU, but the GPU has room |
 | Max texture size (OpenGL) | 1024 | 2048 or 4096 | No cost measured; memory use not measured (2 GB board) |
-| Rear-view mirror, in-car | on | **off by default** | The in-car view at a steady 50 FPS instead of ~40 |
+| Rear-view mirror, in-car | on | on | Cost ~10 FPS before the draw-call fixes; with them the in-car view holds 50 FPS with the mirror |
 | Sky dome distance (Graphics) | 0 | **keep 0** | −7 FPS chase, −25 FPS in-car; +8 ms CPU and +4 ms GPU per frame |
 | Multi-texturing (OpenGL) | off | **keep off** | ~190 ms CPU per frame at the start: needs investigating |
 | Multi-sampling / MSAA (OpenGL) | off | **keep off; hide it** | The game can't create its display with MSAA (2 or 4×) and crashes at race start |
@@ -135,10 +137,11 @@ in exactly the same place each time.
    pack in view (5 FPS), and ~18 ms once spread out. It is not a one-off
    shader compile: a second run with a warm cache is as slow. Worth a
    profile: it is what turns on the cars' reflections.
-3. **The pack was CPU-bound** at ~40 ms per frame on one core: fixed in
-   part by display lists (below), now ~26 ms. Speed Dreams 2.4 runs the
-   simulation, the AI drivers and the renderer on one thread, but moving
-   the AI to other cores would not help: see the profile below.
+3. **The pack was CPU-bound** at ~40 ms per frame on one core: fixed by
+   display lists and merging the cars' parts, now ~6 ms. Speed Dreams 2.4
+   runs the simulation, the AI drivers and the renderer on one thread, but
+   moving the AI to other cores would not have helped: see the profile
+   below.
 4. **The display runs at 50 Hz.** HDMI picked 1920×1080 at 50 Hz. A 60 Hz
    mode would raise the cap once the cars spread out (there is headroom),
    but not in the pack.
@@ -149,7 +152,7 @@ in exactly the same place each time.
    game process hung and only a sysrq reboot cleared it. It happened once
    in ~40 runs; the log is in `/data/bench/oops-*.txt` on the DEV Pi.
 
-## Display lists: where the pack's frame time went
+## Where the pack's frame time went
 
 Profile of one frame with the pack in view (sim 0–30 s, chase camera,
 timers in the fork, each a mean per frame):
@@ -186,11 +189,60 @@ it off for comparison.
 | In-car (mirror on), without | 23.8 | 18.4 | 41.3 | 13.5 | 43.6 | 26.6 | 19.8 |
 | **In-car (mirror on), with display lists** | **35.4** | **27.1** | **28.0** | 12.4 | **48.3** | **38.8** | **14.4** |
 
-Screenshots with and without match. Once the cars spread out the main
-thread now needs ~4 ms of each 20 ms frame, so 60 Hz or heavier options
-(the mirror, the sky dome) have room. In the pack, ~25 ms is still spent
-on the main thread; the next suspects are plib's culling and its state
-changes per part.
+Screenshots with and without match. In the pack ~25 ms was still spent on
+the main thread, so it was profiled further.
+
+### Mesa's GL thread: no gain
+
+Mesa can move its own work to a second thread (`mesa_glthread=true`). It
+was accepted (Mesa logs the override) but changed nothing: 39–41 FPS in
+the pack, main thread ~24 ms, both with and without. Its thread used
+almost no CPU: the work stayed on the main thread.
+
+### Profile of the remaining 25 ms
+
+`perf` (built from Buildroot for this, copied to `/data/bench`, not in the
+image) sampled the main thread for 20 s with the pack in view:
+
+| Where | Share |
+|---|---:|
+| Mesa (`libgallium`): per draw call (`v3d_write_uniforms` 15 %, `v3d_draw_vbo` 9 %, fixed-function program lookups ~8 %, vertex upload, state validation) | 67 % |
+| The renderer and plib (scene culling ~6 %, drawing ~5 %) | 14 % |
+| libc (mostly `memcpy` of vertex data) | 9 % |
+| Kernel, GL dispatch | 5 % |
+| Physics, AI drivers | 2 % |
+
+So the cost was the **number of draw calls**, not the vertices. Hardware
+breakpoints on Mesa's draw function counted **~4100 draw calls per frame**,
+and a census of the scene found where they came from: each car had ~1100
+leaves, ~900 of them plain triangle strips (~7300 for the field, never
+compiled into display lists). The car loader runs plib's `ssgStripify`,
+which first merges a car's ~3500 small parts and then cuts the result into
+many short strips, each its own leaf.
+
+### Merging the cars' parts
+
+Simply not stripifying made it worse (17 FPS: ~3500 parts a car). Instead
+the loader now merges the parts under each branch that look the same
+(same state, culling and arrays) into one triangle list
+(`grMergeParts` in `ssggraph/grloadac.cpp`), and drops the stripifier.
+Branches stay, so the selectors and named parts (DRIVER, REARWING) work
+as before. Each car goes from ~1100 leaves to ~230, all compiled into
+display lists. `RACESIM_STRIPIFY=1` brings back the old loading.
+
+| Run | Start: FPS | Start: 1% low | Start: main ms | Start: GPU ms | Open: FPS | Open: main ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Chase, display lists, stripified (2 runs) | 37.1 | 17.1 | 25.3 | 7.6 | 51.2 | 3.9 |
+| **Chase, display lists, merged (4 runs)** | **50.9** | **42.9** | **5.7** | 6.1 | **51.2** | **3.5** |
+| In-car (mirror on), display lists, stripified | 35.4 | 27.1 | 28.0 | 12.4 | 48.3 | 14.4 |
+| **In-car (mirror on), display lists, merged** | **51.0** | **49.3** | **6.3** | 10.8 | **51.1** | **4.4** |
+
+The cars look the same (checked side by side). The main thread now needs
+~6 ms of each 20 ms frame with the pack in view, and the GPU ~6 ms
+(in-car ~11 ms). That leaves room for 60 Hz and for the options that were
+too expensive before (the sky dome); those need measuring again. One run
+had a single 363 ms stall at sim 20 s; an earlier build had one too
+(268 ms), so it is not from these changes.
 
 ## How it was measured
 

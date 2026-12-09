@@ -23,7 +23,7 @@
 #     speed-dreams.net ("Base assets (all architectures)", a .deb, 108 MB:
 #     cars, tracks, robots' data, menus). Installed as-is, then the console's
 #     menu screens over it.
-SPEED_DREAMS_VERSION = b99ecb5ba49f1a6f1641d8bfe13f1c041d17401f
+SPEED_DREAMS_VERSION = 4e9614399d66a253f8f3f98709aee5c57a350112
 SPEED_DREAMS_SITE = $(call github,giltal,speed-dreams,$(SPEED_DREAMS_VERSION))
 SPEED_DREAMS_FREESOLID = FreeSOLID-2.1.2.zip
 SPEED_DREAMS_DATA_DEB = 796b5cc8e16a970f595b1b23c9e9dc2b

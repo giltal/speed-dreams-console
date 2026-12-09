@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+# S40network -- Ethernet by DHCP (/etc/network/interfaces, BR2_SYSTEM_DHCP),
+# in the background: waiting for the lease held the game back ~3 s at every
+# boot, and nothing needs the network before the Downloads screen.
+# (Replaces Buildroot's ifupdown-scripts S40network, which waits.)
+
+mkdir -p /run/network
+case "$1" in
+start)
+	/sbin/ifup -a > /dev/null 2>&1 < /dev/null &
+	;;
+stop)
+	/sbin/ifdown -a > /dev/null 2>&1
+	;;
+restart|reload)
+	"$0" stop
+	/sbin/ifup -a
+	;;
+*)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+	;;
+esac
+exit 0

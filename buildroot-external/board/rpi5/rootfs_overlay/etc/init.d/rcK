@@ -1,0 +1,54 @@
+#!/bin/sh
+#
+# rcK -- shutdown (inittab ::shutdown, before "umount -a -r"): power button
+# (powerkeyd), the game's "Shut Down", reboot.
+#
+# /data must be unmounted cleanly, or the next boot replays its ext4
+# journal before anything can start (5-7 s on an SD card, measured). The
+# game is still running here: busybox init only signals the remaining
+# processes after the shutdown actions, and the game ignores SIGTERM. While
+# it runs it keeps Mesa's shader cache index mapped read-write, so /data
+# cannot go read-only. So: stop the game first, then the services, then
+# make /data read-only.
+
+# --- The game ---------------------------------------------------------------
+# racesim-session is not restarted: init stops respawning once it shuts down.
+killall racesim-session speed-dreams-2 2>/dev/null
+n=0
+while pidof speed-dreams-2 > /dev/null && [ $n -lt 20 ]; do
+	sleep 0.1
+	n=$((n + 1))
+done
+# It ignores SIGTERM: after 2 s, kill it. Settings are written when they are
+# changed, not on exit.
+killall -KILL speed-dreams-2 2>/dev/null
+n=0
+while pidof speed-dreams-2 > /dev/null && [ $n -lt 20 ]; do
+	sleep 0.1
+	n=$((n + 1))
+done
+
+# --- The services, last started first --------------------------------------
+for i in $(ls -r /etc/init.d/S??*); do
+	[ ! -f "$i" ] && continue
+	case "$i" in
+		*.sh)
+			(
+				trap - INT QUIT TSTP
+				set stop
+				# shellcheck source=/dev/null
+				. "$i"
+			)
+			;;
+		*)
+			"$i" stop
+			;;
+	esac
+done
+
+# --- /data ------------------------------------------------------------------
+sync
+if grep -q ' /data ext4 rw' /proc/mounts; then
+	mount -o remount,ro /data 2>/dev/null \
+		|| echo "rcK: /data busy, not cleanly unmounted" > /dev/kmsg
+fi

@@ -41,8 +41,10 @@ Watch the serial console. Each step names what proves it worked.
    flashed; with `BOOT_UART=1` in the EEPROM the bootloader logs too.
 2. **Display**: kernel text appears on HDMI (fbcon) a second or so later.
    No picture but a running kernel: `dmesg | grep -i -E 'vc4|hdmi|drm'`.
-3. **Userspace**: `cat /run/boottiming` shows S01base, S10audio, S20powerkeyd,
-   each in a few milliseconds.
+3. **Userspace**: `cat /run/boottiming` shows each init script, each in a
+   few milliseconds (S40network and S41time only start their work in the
+   background). `/data` should mount without "recovery complete" in `dmesg`
+   unless the power was cut: `rcK` unmounts it cleanly at shutdown.
 4. **The game**: Speed Dreams' menu fullscreen. If it does not come up, its log
    is `/data/log/speed-dreams.log`. Things to look for:
    - `KMSDRM: full screen WxH` (patch 0002 active),

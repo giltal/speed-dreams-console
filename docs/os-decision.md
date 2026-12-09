@@ -74,8 +74,13 @@ OpenGL option requires X11. Both are worked around without patching Buildroot.
 | EEPROM bootloader | ~1 s | `BOOT_ORDER=0xf1` (SD only), `DISABLE_HDMI=1`, `NET_INSTALL_AT_POWER_ON=0` (`board/rpi5/eeprom-bootconf.txt`, applied once by hand) |
 | Kernel load | ~0.2 s | `Image.gz` (~1/3 of the bytes off the card), no initramfs |
 | Kernel init | ~1 s | everything on the boot path built in, tracing off, no camera/codec/Wi-Fi/BT probing, `quiet` |
-| Userspace | ~0.1 s | no udev coldplug, no services; rcS runs three short scripts (`cat /run/boottiming`) |
-| Speed Dreams start | seconds | the game's own load; Mesa shader cache on `/data` makes later starts faster |
+| Mounting `/data` | ~0.15 s | clean, because `rcK` stops the game (it ignores SIGTERM and keeps Mesa's cache mapped) and makes `/data` read-only at shutdown; before that, every boot replayed the journal: 5-7 s. A power cut still costs that replay once |
+| Userspace | ~0.4 s | no udev coldplug; network (DHCP) and NTP in the background (`S40network` waited ~3 s for the lease) (`cat /run/boottiming`) |
+| Speed Dreams start | ~2.4 s to the menu, all cars installed | the AI drivers keep their indexes (upstream shuffled them at each start: renamed all their directories and rewrote the robots' settings, seconds of SD writes); settings files are not rewritten unchanged; Mesa shader cache on `/data` |
+
+Measured 2026-12-09 on the 16 GB card with every car and track installed:
+the game starts 1.2-2.1 s after the kernel, the menu is up about 2.4 s
+later. Before: 9-16 s, then 4.3-5.1 s.
 
 Measure on the board with the serial console (`uart_2ndstage=1` in
 `config.txt`, `BOOT_UART=1` in the EEPROM) and `/run/boottiming`.
